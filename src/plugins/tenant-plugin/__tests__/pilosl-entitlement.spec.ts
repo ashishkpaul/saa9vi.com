@@ -1,7 +1,9 @@
 import 'reflect-metadata';
 import 'dotenv/config';
+import gql from 'graphql-tag';
 import {
   createTestEnvironment,
+  E2E_DEFAULT_CHANNEL_TOKEN,
   registerInitializer,
   testConfig,
 } from '@vendure/testing';
@@ -9,6 +11,7 @@ import { startOnFreePort } from '../../../test-utils/free-port';
 import { SchemaPostgresInitializer } from '../e2e/schema-postgres-initializer';
 import {
   Channel,
+  ConfigService,
   mergeConfig,
   Permission,
   RequestContext,
@@ -16,7 +19,6 @@ import {
   Role,
   SellerService,
   ChannelService,
-  AdministratorService,
   RoleService,
   UserService,
   Zone,
@@ -40,7 +42,7 @@ import { E2E_INITIAL_DATA } from '../e2e/fixtures/e2e-initial-data';
 
 registerInitializer('postgres', new SchemaPostgresInitializer());
 
-const TENANT_PILOS_ENTITLEMENT = `
+const TENANT_PILOS_ENTITLEMENT = gql`
   query TenantPiloslEntitlement($channelId: String!) {
     tenantPiloslEntitlement(channelId: $channelId) {
       tenantRef
@@ -53,7 +55,7 @@ const TENANT_PILOS_ENTITLEMENT = `
 `;
 
 describe('PR 5 — PILOS tenant-level entitlement API', () => {
-  const { server, adminClient } = createTestEnvironment(
+  const { server, adminClient, shopClient } = createTestEnvironment(
     mergeConfig(testConfig, {
       apiOptions: { port: 0 },
       authOptions: {
@@ -83,10 +85,17 @@ describe('PR 5 — PILOS tenant-level entitlement API', () => {
   let tenantChannelId: string;
 
   beforeAll(async () => {
-    await startOnFreePort({ server, adminClient }, {
-      initialData: E2E_INITIAL_DATA,
-      customerCount: 2,
-    });
+    await startOnFreePort(
+      { server, adminClient, shopClient },
+      {
+        initialData: E2E_INITIAL_DATA,
+        customerCount: 2,
+      },
+    );
+
+    // Authenticate adminClient as SuperAdmin for the entitlement query
+    adminClient.setChannelToken(E2E_DEFAULT_CHANNEL_TOKEN);
+    await adminClient.asSuperAdmin();
 
     connection = server.app.get(TransactionalConnection);
 
@@ -99,7 +108,8 @@ describe('PR 5 — PILOS tenant-level entitlement API', () => {
   });
 
   async function getSuperAdminContext(): Promise<RequestContext> {
-    const { superadminCredentials } = server.app.getConfig().authOptions;
+    const { superadminCredentials } =
+      server.app.get(ConfigService).authOptions;
     const superAdminUser = await connection.getRepository(User).findOne({
       where: { identifier: superadminCredentials.identifier },
     });
@@ -119,6 +129,7 @@ describe('PR 5 — PILOS tenant-level entitlement API', () => {
     const sellerService = server.app.get(SellerService);
     const channelService = server.app.get(ChannelService);
     const roleService = server.app.get(RoleService);
+    const administratorService = server.app.get(AdministratorService);
     const userService = server.app.get(UserService);
 
     const seller = await sellerService.create(ctx, { name: businessName });
@@ -141,7 +152,7 @@ describe('PR 5 — PILOS tenant-level entitlement API', () => {
         defaultShippingZoneId = defaultZone.id;
     }
 
-    const channelResult = await ChannelService.create(ctx, {
+    const channelResult = await channelService.create(ctx, {
       code: channelCode,
       token: `tok_${channelCode}_${Date.now().toString(36).slice(2, 8)}`,
       sellerId: seller.id,
@@ -170,7 +181,7 @@ describe('PR 5 — PILOS tenant-level entitlement API', () => {
     await connection.getRepository(ctx, Role).save(roleEntity);
 
     await connection.withTransaction(ctx, async (txCtx) => {
-      const created = await AdministratorService.create(txCtx, {
+      const created = await administratorService.create(txCtx, {
         firstName: 'Owner',
         lastName: businessName,
         emailAddress: `owner-${channelCode}-${Date.now()}@example.com`,
