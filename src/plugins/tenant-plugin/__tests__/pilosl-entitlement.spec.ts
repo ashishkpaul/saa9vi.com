@@ -11,6 +11,7 @@ import { startOnFreePort } from '../../../test-utils/free-port';
 import { SchemaPostgresInitializer } from '../e2e/schema-postgres-initializer';
 import {
   Channel,
+  AdministratorService,
   ConfigService,
   mergeConfig,
   Permission,
@@ -196,7 +197,7 @@ describe('PR 5 — PILOS tenant-level entitlement API', () => {
       return created;
     });
 
-    return channel.id;
+    return String(channel.id);
   }
 
   async function setSubscription(
