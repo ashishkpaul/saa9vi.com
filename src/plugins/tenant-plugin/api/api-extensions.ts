@@ -231,7 +231,9 @@ export const adminApiExtensions = gql`
         plan: String
         """Monotonically increasing version — PILOS rejects stale versions."""
         version: Int
-        """Entitlement expiry. Null when no time-bounded expiry applies."""
+        """Start of the effective billing period, from subscription.currentPeriodStart."""
+        periodStart: DateTime
+        """Entitlement expiry. For past_due-inside-grace this is the grace deadline; never null for ACTIVE."""
         validUntil: DateTime
     }
 

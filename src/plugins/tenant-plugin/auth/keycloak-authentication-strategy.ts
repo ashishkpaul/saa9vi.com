@@ -2,9 +2,11 @@ import {
   Administrator,
   AdministratorService,
   AuthenticationStrategy,
+  Channel,
   ExternalAuthenticationService,
   Injector,
   Logger,
+  Permission,
   RequestContext,
   Role,
   RoleService,
@@ -117,14 +119,19 @@ export class KeycloakAuthenticationStrategy implements AuthenticationStrategy<Ke
         return null;
       }
       const userInfo: KeycloakUserInfo = await response.json();
-      if (!userInfo || !userInfo.sub || !userInfo.iss) {
+      if (!userInfo || !userInfo.sub) {
         Logger.warn(
-          'Keycloak userinfo response missing sub or iss claim',
+          'Keycloak userinfo response missing sub claim',
           'KeycloakAuthenticationStrategy',
         );
         return null;
       }
-      if (userInfo.iss !== this.options.issuer) {
+      // OIDC Core §5.3.2: `iss` is required only when the UserInfo response is
+      // signed. For an ordinary unsigned JSON response, `sub` is the mandatory
+      // claim. When `iss` is present, validate it against the configured issuer;
+      // when absent, the successful Bearer-token response is sufficient proof
+      // of a valid access token.
+      if (userInfo.iss && userInfo.iss !== this.options.issuer) {
         Logger.warn(
           `Keycloak issuer mismatch: expected ${this.options.issuer}, got ${userInfo.iss}`,
           'KeycloakAuthenticationStrategy',
@@ -209,6 +216,9 @@ export class KeycloakAuthenticationStrategy implements AuthenticationStrategy<Ke
     });
 
     if (!identity) {
+      // No pre-existing identity→channel mapping. The identity is created with
+      // channelId = null; per ADR-057 / INV-032, an account without a valid
+      // tenant mapping remains unassigned and cannot access tenant operations.
       identity = new KeycloakIdentity({
         issuer,
         subject,
@@ -217,12 +227,80 @@ export class KeycloakAuthenticationStrategy implements AuthenticationStrategy<Ke
       });
       await identityRepo.save(identity);
       Logger.info(
-        `Linked KeycloakIdentity (issuer=${issuer}, subject=${subject}) to Administrator ${administratorId}`,
+        `Linked KeycloakIdentity (issuer=${issuer}, subject=${subject}) to Administrator ${administratorId} (no tenant mapping)`,
         'KeycloakAuthenticationStrategy',
       );
     } else if (!identity.administratorId) {
       identity.administratorId = String(administratorId);
       await identityRepo.save(identity);
+      // If the identity carries a trusted channelId mapping, assign the
+      // newly provisioned administrator to that tenant channel so the
+      // Keycloak login establishes the tenant membership required by ADR-057.
+      if (identity.channelId && administrator) {
+        await this.assignAdministratorToChannel(ctx, administrator, identity.channelId);
+      }
+    }
+  }
+
+  /**
+   * Assigns the administrator to the channel mapped by an existing
+   * KeycloakIdentity. Per INV-032, Keycloak authenticates the person; Vendure
+   * channel assignment and PILOS tenant membership/roles determine what that
+   * person may do. An account without a valid tenant mapping remains
+   * unassigned and cannot access tenant operations.
+   */
+  private async assignAdministratorToChannel(
+    ctx: RequestContext,
+    administrator: Administrator,
+    channelId: string,
+  ): Promise<void> {
+    const channelRepo = this.connection.getRepository(ctx, Channel);
+    const channel = await channelRepo.findOne({ where: { id: channelId } });
+    if (!channel) {
+      Logger.warn(
+        `Keycloak user mapped to unknown channel ${channelId}; not assigned to any tenant`,
+        'KeycloakAuthenticationStrategy',
+      );
+      return;
+    }
+
+    const roleCode = `keycloak-user-${channelId}`;
+    let role = await this.connection.getRepository(ctx, Role).findOne({
+      where: { code: roleCode },
+      relations: ['channels'],
+    });
+
+    if (!role) {
+      role = await this.roleService.create(ctx, {
+        code: roleCode,
+        description: `Keycloak user role for channel ${channelId}`,
+        permissions: [Permission.Authenticated],
+      });
+      const roleEntity = await this.connection.getRepository(ctx, Role).findOne({
+        where: { id: role.id },
+        relations: ['channels'],
+      });
+      if (roleEntity) {
+        roleEntity.channels = [channel];
+        await this.connection.getRepository(ctx, Role).save(roleEntity);
+      }
+    }
+
+    const userRepo = this.connection.getRepository(ctx, User);
+    const user = await userRepo.findOne({
+      where: { id: administrator.user.id },
+      relations: ['roles'],
+    });
+    if (user) {
+      const hasRole = (user.roles ?? []).some((r: Role) => r.code === roleCode);
+      if (!hasRole) {
+        user.roles = [...(user.roles ?? []), role];
+        await userRepo.save(user);
+        Logger.info(
+          `Assigned Keycloak user ${user.id} to channel ${channelId} via role ${roleCode}`,
+          'KeycloakAuthenticationStrategy',
+        );
+      }
     }
   }
 
@@ -230,9 +308,13 @@ export class KeycloakAuthenticationStrategy implements AuthenticationStrategy<Ke
     ctx: RequestContext,
     administratorId: string,
   ): Promise<User | null> {
-    return this.connection.getRepository(ctx, User).findOne({
+    // Load the Administrator by its own ID, then return its linked User.
+    // Administrator.id and User.id are different identifiers and must not be
+    // compared directly (P1 defect: Administrator ID confused with User ID).
+    const administrator = await this.connection.getRepository(ctx, Administrator).findOne({
       where: { id: administratorId },
-      relations: ['roles', 'roles.channels'],
+      relations: ['user', 'user.roles', 'user.roles.channels'],
     });
+    return administrator?.user ?? null;
   }
 }

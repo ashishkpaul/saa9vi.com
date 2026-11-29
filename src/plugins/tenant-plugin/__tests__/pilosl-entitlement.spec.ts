@@ -50,6 +50,7 @@ const TENANT_PILOS_ENTITLEMENT = gql`
       status
       plan
       version
+      periodStart
       validUntil
     }
   }
@@ -257,6 +258,7 @@ describe('PR 5 — PILOS tenant-level entitlement API', () => {
       status: 'MISSING',
       plan: null,
       version: null,
+      periodStart: null,
       validUntil: null,
     });
   });
@@ -273,8 +275,9 @@ describe('PR 5 — PILOS tenant-level entitlement API', () => {
       status: 'ACTIVE',
       plan: 'starter-monthly',
       version: 1,
+      periodStart: null,
+      validUntil: '2026-12-27T00:00:00.000Z',
     });
-    expect(data.tenantPiloslEntitlement.validUntil).toBeDefined();
   });
 
   it('returns MISSING when plan does not have pilosAccessEnabled', async () => {
@@ -289,10 +292,11 @@ describe('PR 5 — PILOS tenant-level entitlement API', () => {
       status: 'MISSING',
       plan: 'basic-monthly',
       version: 2,
+      periodStart: null,
     });
   });
 
-  it('returns ACTIVE for past_due inside grace window', async () => {
+  it('returns ACTIVE for past_due inside grace window with grace deadline as validUntil', async () => {
     const ctx = await getSuperAdminContext();
     await setSubscription(ctx, tenantChannelId, 'starter-monthly', 'past_due', new Date('2026-12-20'), new Date('2027-01-20'));
 
@@ -303,6 +307,8 @@ describe('PR 5 — PILOS tenant-level entitlement API', () => {
       tenantRef: tenantChannelId,
       status: 'ACTIVE',
       plan: 'starter-monthly',
+      periodStart: '2026-12-20T00:00:00.000Z',
+      validUntil: '2027-01-20T00:00:00.000Z',
     });
   });
 
@@ -317,6 +323,8 @@ describe('PR 5 — PILOS tenant-level entitlement API', () => {
       tenantRef: tenantChannelId,
       status: 'SUSPENDED',
       plan: 'starter-monthly',
+      periodStart: '2026-12-20T00:00:00.000Z',
+      validUntil: '2026-12-10T00:00:00.000Z',
     });
   });
 
@@ -331,6 +339,26 @@ describe('PR 5 — PILOS tenant-level entitlement API', () => {
       tenantRef: tenantChannelId,
       status: 'EXPIRED',
       plan: 'starter-monthly',
+      periodStart: '2026-12-20T00:00:00.000Z',
+      validUntil: '2026-12-20T00:00:00.000Z',
+    });
+  });
+
+  it('does not return indefinite ACTIVE when active subscription has no currentPeriodEnd', async () => {
+    const ctx = await getSuperAdminContext();
+    // Active subscription without a currentPeriodEnd (e.g. provider-free row).
+    // Must fail closed — not return ACTIVE with null validUntil.
+    await setSubscription(ctx, tenantChannelId, 'starter-monthly', 'active', null);
+
+    const { data } = await adminClient.query(TENANT_PILOS_ENTITLEMENT, {
+      channelId: tenantChannelId,
+    });
+    expect(data.tenantPiloslEntitlement).toMatchObject({
+      tenantRef: tenantChannelId,
+      status: 'SUSPENDED',
+      plan: 'starter-monthly',
+      periodStart: null,
+      validUntil: null,
     });
   });
 });

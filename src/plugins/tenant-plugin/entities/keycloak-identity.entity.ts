@@ -1,6 +1,6 @@
 import type { DeepPartial } from "@vendure/common/lib/shared-types";
-import { VendureEntity, Channel, ChannelAware } from "@vendure/core";
-import { Column, Entity, Index, JoinTable, ManyToMany } from "typeorm";
+import { VendureEntity } from "@vendure/core";
+import { Column, Entity, Index } from "typeorm";
 
 /**
  * Maps a validated Keycloak identity (issuer + subject) to a Vendure
@@ -24,14 +24,10 @@ import { Column, Entity, Index, JoinTable, ManyToMany } from "typeorm";
  */
 @Entity("keycloak_identity")
 @Index(["issuer", "subject"], { unique: true })
-export class KeycloakIdentity extends VendureEntity implements ChannelAware {
+export class KeycloakIdentity extends VendureEntity {
   constructor(input?: DeepPartial<KeycloakIdentity>) {
     super(input);
   }
-
-  @ManyToMany(() => Channel)
-  @JoinTable()
-  channels: Channel[];
 
   /** Tenant Channel.id — the academy boundary (INV-001). May be null at
    * first Keycloak login if the channel is not yet known; it is populated

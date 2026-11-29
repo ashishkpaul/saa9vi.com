@@ -602,6 +602,7 @@ export class TenantAdminResolver {
     status: string;
     plan: string | null;
     version: number | null;
+    periodStart: Date | null;
     validUntil: Date | null;
   }> {
     const subscription = await this.commercialEntitlements.findChannelSubscription(
@@ -613,6 +614,7 @@ export class TenantAdminResolver {
         status: 'MISSING',
         plan: null,
         version: null,
+        periodStart: null,
         validUntil: null,
       };
     }
@@ -627,6 +629,7 @@ export class TenantAdminResolver {
         status: 'MISSING',
         plan: plan?.slug ?? null,
         version: subscription.version,
+        periodStart: subscription.currentPeriodStart,
         validUntil: subscription.currentPeriodEnd ?? null,
       };
     }
@@ -636,12 +639,33 @@ export class TenantAdminResolver {
     );
 
     if (eligible) {
+      // ADR-057 D6: an ACTIVE snapshot must never grant indefinite access.
+      // For past_due-inside-grace, the access deadline is marketplaceGraceUntil;
+      // for active, it is currentPeriodEnd. Fail closed when no usable deadline exists.
+      const validUntil =
+        subscription.status === 'past_due'
+          ? subscription.marketplaceGraceUntil
+          : subscription.currentPeriodEnd;
+
+      if (!validUntil) {
+        // No usable deadline — fail closed rather than returning indefinite ACTIVE.
+        return {
+          tenantRef: channelId,
+          status: 'SUSPENDED',
+          plan: plan.slug,
+          version: subscription.version,
+          periodStart: subscription.currentPeriodStart,
+          validUntil: null,
+        };
+      }
+
       return {
         tenantRef: channelId,
         status: 'ACTIVE',
         plan: plan.slug,
         version: subscription.version,
-        validUntil: subscription.currentPeriodEnd ?? null,
+        periodStart: subscription.currentPeriodStart,
+        validUntil,
       };
     }
 
@@ -653,6 +677,7 @@ export class TenantAdminResolver {
         status: 'SUSPENDED',
         plan: plan.slug,
         version: subscription.version,
+        periodStart: subscription.currentPeriodStart,
         validUntil: subscription.marketplaceGraceUntil ?? null,
       };
     }
@@ -663,6 +688,7 @@ export class TenantAdminResolver {
         status: 'EXPIRED',
         plan: plan.slug,
         version: subscription.version,
+        periodStart: subscription.currentPeriodStart,
         validUntil: subscription.currentPeriodEnd ?? null,
       };
     }
@@ -674,6 +700,7 @@ export class TenantAdminResolver {
       status: 'MISSING',
       plan: plan.slug,
       version: subscription.version,
+      periodStart: subscription.currentPeriodStart,
       validUntil: subscription.currentPeriodEnd ?? null,
     };
   }
