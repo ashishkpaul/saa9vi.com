@@ -67,7 +67,11 @@ The integration contract must carry at least:
 - effective access state;
 - plan code;
 - monotonically increasing version;
-- effective period start and validUntil.
+- effective period start and finite `validUntil`.
+
+The wire-level snapshot is the same projection represented by Vendure's PR5 contract: `tenantRef`, `status`, `plan`, `version`, `periodStart`, and `validUntil`. The transport may use the receiving API's naming convention (for example, snake_case JSON), but it must not omit the period start or expiry. An `ACTIVE` entitlement without a finite `validUntil` is invalid and must fail closed.
+
+**Version scope is the tenant Channel, not an individual subscription row.** The version must increase monotonically across activation, renewal, plan changes, suspension, cancellation, and a later replacement/resubscription. `OrganizationSubscription.version` alone is not a sufficient cross-subscription version source if a new row can restart its counter. A newly created subscription must not cause PILOS to reject a legitimate current entitlement as stale.
 
 The existing user-level PILOS entitlement update contract is not, by itself, the correct tenant subscription boundary. It must be extended or replaced with a tenant-scoped entitlement projection. Do not fan out one tenant subscription into independent moderator subscriptions; that creates inconsistent state when moderators are added, removed, or assigned to more than one tenant.
 
@@ -81,11 +85,13 @@ PILOS must enforce this condition on protected server-side operations, including
 
 Vendure remains the authority for activation, renewal, plan change, suspension, cancellation and expiry.
 
-- Subscription changes are persisted in Vendure before an integration event is delivered.
-- Delivery to PILOS is authenticated, idempotent and versioned. PILOS rejects stale versions and treats duplicate delivery of the same version/state as a no-op.
-- The integration retries failed delivery and provides reconciliation so that PILOS converges to Vendure's current effective state.
-- validUntil is enforced in PILOS even if an expiry notification is delayed. An ACTIVE snapshot must never grant indefinite access.
-- An immediate suspension or cancellation is propagated promptly; an already-issued PILOS session must not bypass a changed tenant entitlement.
+- The subscription state transition and its corresponding outbound entitlement event are committed durably before delivery. The preferred implementation is a transactional outbox row written in the same database transaction as the subscription transition. A post-commit in-memory EventBus notification alone is not a durable outbox; where a source transition cannot yet share a transaction with the outbox write, reconciliation must provide an explicit recovery path and the integration is not considered fully atomic.
+- Delivery is authenticated and at-least-once. The receiver is idempotent: duplicate tenant/version deliveries are no-ops, and versions older than the last accepted tenant version are rejected.
+- Outbox workers claim rows atomically, use recoverable processing leases, retry due failures with bounded exponential backoff, and move exhausted attempts to a dead-letter state. A worker crash must not permanently strand a claimed event.
+- Reconciliation separates read-only status assessment from explicit repair. It checks the effective Vendure entitlement against the version actually persisted by PILOS, avoids creating a second event when an equivalent event is already pending, and repairs missed or stale state.
+- An HTTP success response or a local `delivered` outbox status proves only that the sender recorded a successful delivery response. It must not be labelled as proof of PILOS persistence unless the receiver returns a durable accepted version or a read/reconciliation endpoint confirms it.
+- `validUntil` is enforced in PILOS even if an expiry notification is delayed. An `ACTIVE` snapshot must never grant indefinite access.
+- A subscription with `cancelAtPeriodEnd = true` remains entitled through the paid period; access is revoked at the effective period end, not when the cancellation request is first recorded. Immediate suspension or immediate cancellation is propagated promptly. An already-issued PILOS session must not bypass a changed tenant entitlement.
 
 The integration follows the persist-before-process discipline in INV-004. Keycloak does not store or calculate the subscription state.
 
@@ -141,6 +147,10 @@ Existing BbbUsageLedger, BbbMeteredUsage and related historical data must not be
 5. Duplicate and out-of-order entitlement messages cannot reactivate an older subscription state; reconciliation restores the latest Vendure state.
 6. No meeting, attendance or usage record changes the monthly subscription invoice amount.
 7. PILOS remains the source of truth for meeting and attendance history.
+8. The tenant entitlement version strictly increases across a cancelled subscription followed by a new subscription for the same Channel.
+9. A failed outbound delivery is retried after its due time; worker crashes and concurrent workers cannot permanently strand or double-claim an event.
+10. Reconciliation status queries are read-only; explicit repair is idempotent and does not create duplicate pending events for the same tenant version.
+11. The integration distinguishes a sender-recorded delivery from a version confirmed as persisted by PILOS.
 
 ## Scope exclusions
 
