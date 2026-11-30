@@ -219,17 +219,17 @@ Commerce-programme outcome:
 
 **Verification / readiness:** Architecture review first; later tests must cover tenant isolation, status preservation, authorization-vs-settlement, replay/idempotency, renewal, expiry and refund/chargeback. Policy and implementation acceptance are NOT RUN.
 
-- [ ] Audit CourseEnrollment FSM, TenantLearnerMembership admission and BbbEntitlement contracts; keep enquiry/contact states outside the academic enrollment FSM. This checklist is shared by CAP-05-S01 and CAP-11-S01; each item must be completed by the story that owns its acceptance outcome.
-- [ ] Design learner course-interest capture and a tenant-scoped `CourseInterestSubmitted` event.
-- [ ] Notify the responsible tenant admin by retryable/idempotent email after the enquiry is durably saved.
-- [ ] Design admin call/contact outcome, agreed joining-session time (timezone-aware) and explicit trainer disposition (enroll, invite, follow-up, waitlist or decline).
-- [ ] Ensure interest submission, email delivery, admin contact and learner agreement do not themselves create CourseEnrollment or grant course/BBB access.
-- [ ] Define the authorized trainer/admin transition from accepted enquiry into the existing invite/enroll workflow, preserving current academy-membership admission checks.
-- [ ] Keep initial zero-cost admission independent from commercial collection; only a trainer-approved disposition creates the academic enrollment.
-- [ ] Define paid-continuation eligibility and grant convergence separately; verified or authorized manual collection may extend a commercial period but is not a prerequisite for initial admission.
-- [ ] Define paid-period boundaries and past_due, grace, cancellation-at-period-end, immediate cancellation, refund/chargeback semantics.
-- [ ] Extend entitlement on confirmed renewal; never issue indefinite access from a single payment.
-- [ ] Ensure course access and BBB join authorization use server-side eligibility and tenant assertions.
+- [ ] Audit CourseEnrollment FSM and TenantLearnerMembership admission; keep enquiry/contact states outside the academic enrollment FSM. (CAP-05-S01)
+- [ ] Audit BbbEntitlement and course-access contracts separately from academic enrollment state. (CAP-11-S01)
+- [ ] Design learner course-interest capture and a tenant-scoped `CourseInterestSubmitted` event. (CAP-05-S01)
+- [ ] Notify the responsible tenant admin by retryable/idempotent email after the enquiry is durably saved. (CAP-05-S01)
+- [ ] Design admin call/contact outcome, agreed joining-session time (timezone-aware) and explicit trainer disposition (enroll, invite, follow-up, waitlist or decline). (CAP-05-S01)
+- [ ] Ensure interest submission, email delivery, admin contact and learner agreement do not themselves create CourseEnrollment or grant course/BBB access. (CAP-05-S01)
+- [ ] Define the authorized trainer/admin transition from accepted enquiry into the existing invite/enroll workflow, preserving current academy-membership admission checks. (CAP-05-S01)
+- [ ] Keep initial zero-cost admission independent from commercial collection; only a trainer-approved disposition creates the academic enrollment. (CAP-05-S01)
+- [ ] Define paid-continuation eligibility and grant convergence separately; verified or authorized manual collection may extend a commercial period but is not a prerequisite for initial admission. (CAP-11-S01)
+- [ ] Define paid-period boundaries and past_due, grace, cancellation-at-period-end, immediate cancellation, refund/chargeback semantics. (CAP-11-S01)
+- [ ] Extend entitlement on confirmed renewal; never issue indefinite access from a single payment. (CAP-11-S01)
 - [ ] Acceptance: interest notification is tenant-scoped and retryable/idempotent; no enrollment/access is granted before trainer disposition; zero-cost admitted learners receive only tenant-approved initial access; paid continuation requires the corresponding verified or authorized manual collection fact; only relevant tenant resources extend and expiry revokes at policy boundary.
 
 ### MCR-2.3 — Free trial and sample access (P1)
