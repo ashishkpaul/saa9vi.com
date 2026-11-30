@@ -1,7 +1,7 @@
 # Saa9vi Product & Engineering Roadmap
 
 **Updated:** 30 November 2026  
-**Baseline:** `main` at `5d1968f7c80e914036033507d1595fc2fe823a34`  
+**Baseline:** `main` at `fd83295c5d41c858ae8287074a43a2631c2ddb80`  
 **Master action index:** [What Next — Master Delivery Plan](../what-next.md)
 
 > **Purpose:** Show the strategic programmes, capability alignment, cross-programme dependencies and intended outcomes. This file is not a task tracker. Task-level status and acceptance criteria remain in the linked canonical worklists.
