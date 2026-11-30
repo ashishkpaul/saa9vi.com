@@ -25,8 +25,6 @@ The [Platform Story](product/platform-story.md) describes actor journeys. The [P
 
 **PR15 first decomposition:** PILOS — `CAP-07-S01`, `CAP-15-S01`, `CAP-03-S01` ([PILOS/BBB audit](implementation/pr1-bbb-retirement-pilos-integration-audit.md)); Flow B — `CAP-08-S01`–`CAP-08-S03` ([Integration G-1/G-2/G-3](implementation/integration-gaps-worklist.md#track-g--current-code-audit-follow-ups-baseline-2026-11-16)); marketplace checkout — `CAP-10-S01`; learner billing/admission/access — `CAP-08-S04`, `CAP-05-S01`, `CAP-11-S01` ([MCR worklist](implementation/marketplace-commerce-revenue-worklist.md)). Detailed criteria and status remain in those canonical worklists.
 
-
-
 ## 2. Current baseline and known state
 
 This is a documentation baseline, not a fresh end-to-end code or runtime audit. Status statements below are deliberately limited to evidence described by the current `main` documentation and linked worklists.
