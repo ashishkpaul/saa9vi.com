@@ -346,6 +346,93 @@ search_codebase("bigbluebutton-plugin")                 # external consumers lis
 
 This section updates the original PR1 baseline without rewriting its historical findings.
 
+### PR15 — capability-linked engineering stories
+
+These story records remain in this PILOS migration audit, the canonical owner of PR6/PR6-G and the external receiver acceptance gate. Existing PR identifiers are preserved. No story below authorizes BBB retirement.
+
+#### CAP-07-S01 — Publish the tenant's effective monthly entitlement from Vendure
+
+**Engineering story:** `CAP-07-S01`
+
+| Field | Value |
+|---|---|
+| Primary capability | CAP-07 — Tenant platform subscription |
+| Related capabilities | CAP-03, CAP-15 |
+| Actor / beneficiary | Tenant owner and tenant moderators |
+| Priority / status | P0 / IN_PROGRESS |
+| Owner | Unassigned |
+| Updated | 2026-11-30 |
+| Source baseline | Documentation: `main@fd83295c5d41c858ae8287074a43a2631c2ddb80`; source/runtime limits are stated below. |
+| Binding decisions | ADR-057 ACCEPTED; INV-001; INV-004 |
+| Dependencies | PR4 and PR5 are recorded as the predecessor baseline; PR6-G and PILOS receiver acceptance block PR7 |
+
+**Outcome:** As a tenant owner, I want Vendure's authoritative monthly subscription state projected to PILOS for my Channel, so that moderators receive access only for the tenant's valid paid period.
+
+**Scope:** Vendure tenant-level projection, durable outbox, authenticated sender delivery and truthful sender status. Excludes receiver-side enforcement (CAP-03-S01), PR6-G reliability fixes, BBB retirement and usage-based billing.
+
+**Acceptance criteria**
+- **AC-01:** Given an effective subscription, when the projection is built, then it carries Channel `tenantRef`, status, plan, version, `periodStart` and finite `validUntil`; ACTIVE without finite expiry is rejected.
+- **AC-02:** Given a subscription transition, when it commits, then its outbound event is durably recorded before delivery is attempted and sender delivery is authenticated.
+- **AC-03:** Given HTTP delivery success without durable receiver acknowledgement/read-back, when status is displayed, then it is not represented as confirmed PILOS persistence.
+
+**Verification:** Review/apply the Vendure CLI-generated outbox migration through the governed workflow; run plugin tests/build; prove delivery against a receiver acknowledgement. The audit reports local compile/startup only. Current-main source, migration application and receiver persistence are NOT VERIFIED.
+
+#### CAP-15-S01 — Make entitlement synchronization recoverable and reconcilable
+
+**Engineering story:** `CAP-15-S01`
+
+| Field | Value |
+|---|---|
+| Primary capability | CAP-15 — Platform operations and governance |
+| Related capabilities | CAP-03, CAP-07 |
+| Actor / beneficiary | Saa9vi operator and tenant owner |
+| Priority / status | P0 / PROPOSED |
+| Owner | Unassigned |
+| Updated | 2026-11-30 |
+| Source baseline | Documentation: `main@fd83295c5d41c858ae8287074a43a2631c2ddb80`; source/runtime limits are stated below. |
+| Binding decisions | ADR-057 ACCEPTED; INV-001; INV-004 |
+| Dependencies | BLOCKING: CAP-07-S01 must be reconciled and merged; receiver must expose a persisted version or read-back |
+
+**Outcome:** As a Saa9vi operator, I want synchronization to recover from retries, worker crashes and stale events, so that PILOS converges on the latest Vendure tenant state.
+
+**Scope:** Due-failed-event retry selection, atomic claims/recoverable leases, committed-state snapshots, complete lifecycle events, Channel-wide monotonic versions, read-only reconciliation, idempotent repair, truthful remote acknowledgement and a functioning dashboard retry action.
+
+**Acceptance criteria**
+- **AC-01:** Given due failed/pending events and competing workers or a worker crash, when processing is claimed, then only one worker owns a live claim and an expired lease is recoverable.
+- **AC-02:** Given activation, renewal, plan change, local past-due, scheduled cancellation, suspension, dunning exhaustion or resubscription, when effective state changes, then the event uses committed state and a strictly increasing version scoped to the Channel across subscription replacement.
+- **AC-03:** Given read-only reconciliation, when status is assessed, then no event is created or mutated; explicit repair is idempotent and handles active, past-due and cancelled states.
+- **AC-04:** Given HTTP success without receiver persistence confirmation, then remote state remains unconfirmed; the dashboard retry action actually requeues the selected dead-letter event.
+
+**Verification:** Deterministic retry, concurrency, crash/lease recovery, lifecycle, ordering, read-only, repair-idempotency and receiver-acknowledgement tests. The eight PR6-G defects are documented; fixes and test evidence are NOT VERIFIED. PR7 remains blocked.
+
+#### CAP-03-S01 — Enforce tenant entitlement and moderator membership in PILOS
+
+**Engineering story:** `CAP-03-S01`
+
+| Field | Value |
+|---|---|
+| Primary capability | CAP-03 — Identity and access |
+| Related capabilities | CAP-06, CAP-07, CAP-15 |
+| Actor / beneficiary | Tenant moderator and Saa9vi operator |
+| Priority / status | P0 / PROPOSED |
+| Owner | Unassigned |
+| Updated | 2026-11-30 |
+| Source baseline | Documentation: `main@fd83295c5d41c858ae8287074a43a2631c2ddb80`; source/runtime limits are stated below. |
+| Binding decisions | ADR-057 ACCEPTED; INV-001; INV-032 |
+| Dependencies | BLOCKING for PR7: sender/version contract, Keycloak iss+sub mapping and external PILOS receiver implementation |
+
+**Outcome:** As an authorised moderator, I want PILOS to require both active tenant entitlement and my local membership/role, so that authentication alone cannot grant meeting-operations access.
+
+**Scope:** Channel-ID tenant mapping, durable entitlement, duplicate no-op/stale-version rejection, finite expiry, fail-closed behavior and backend authorization for protected PILOS operations. Excludes Vendure subscription authority and Keycloak-based subscription decisions.
+
+**Acceptance criteria**
+- **AC-01:** Given a newer valid entitlement snapshot, when PILOS receives it, then it persists the Channel-scoped version; duplicates are no-ops and older versions are rejected.
+- **AC-02:** Given missing, unknown, suspended or expired entitlement, when a moderator invokes a protected operation, then PILOS denies it, including through an existing session; ACTIVE without finite expiry is rejected.
+- **AC-03:** Given active tenant entitlement, when a user invokes a protected operation, then PILOS also checks local tenant membership and required operational role; email, token role claims and client-supplied tenant IDs are insufficient.
+- **AC-04:** Given PILOS access is suspended, when the tenant owner renews through Vendure, then the renewal path remains available and a newer persisted ACTIVE entitlement can restore access only for moderators with valid PILOS membership/roles.
+
+**Verification:** External Laravel tests/runtime evidence for persistence, stale/duplicate versions, expiry, existing sessions, cross-tenant denial, membership/role enforcement and owner-renewal separation. Receiver implementation and acceptance are NOT VERIFIED in this Vendure repository audit.
+
 ### Vendure-side progress reported after PR1–PR5
 
 - PR1–PR5 form the committed baseline on `main` at the time of this update.
