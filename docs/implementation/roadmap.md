@@ -1,7 +1,7 @@
 # Saa9vi Product & Engineering Roadmap
 
 **Updated:** 30 November 2026  
-**Baseline:** `main` at `4d5ae9ce28a28c6b27c1becf5628424339178466`  
+**Baseline:** `main` at `5d1968f7c80e914036033507d1595fc2fe823a34`  
 **Master action index:** [What Next — Master Delivery Plan](../what-next.md)
 
 > **Purpose:** Show the strategic programmes, capability alignment, cross-programme dependencies and intended outcomes. This file is not a task tracker. Task-level status and acceptance criteria remain in the linked canonical worklists.
@@ -15,7 +15,7 @@
 - **Deferred** means the work is intentionally outside the current delivery slice.
 - Use [What Next](../what-next.md) for the immediate priority order. Use the implementation worklists for exact task status. Use [Production Readiness](production-readiness.md) for release evidence.
 
-The capability IDs below refer to the product outcomes in [Platform Capability Map](../product/platform-capability-map.md). They are not engineering story IDs or a statement of implementation status.
+The capability IDs below refer to the product outcomes in [Platform Capability Map](../product/platform-capability-map.md). They are not engineering story IDs or a statement of implementation status. Engineering-story IDs and acceptance practices follow the adopted [Engineering Story Standard](engineering-story-standard.md); detailed stories remain in their canonical worklists.
 
 ## 2. Strategic programme roadmap
 
