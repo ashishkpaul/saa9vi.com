@@ -1,7 +1,7 @@
 # PR 1 — BBB Retirement & PILOS Integration Dependency Audit
 
 **Status:** PROPOSED (baseline only — no source deletion, no migration, no placeholder plugin)
-**Branch basis:** `main` (HEAD `150fb95`), cross-checked against `origin/saa9vi_com` (`00afae14`) which holds ADR-057
+**Original audit baseline:** the initial PR1 assessment was performed before PR6 implementation. This document retains that historical dependency inventory; the dated update in §11 records subsequent implementation and remaining gaps.
 **Related ADR:** `docs/adr/adr-057-pilos-keycloak-monthly-subscription-gating.md` — now present on `main` and indexed in `docs/adr/platform-adr.md` (§6 BB-006, Decision Log DL-032)
 **Goal:** Establish a safe, complete inventory of every dependency on `BigBlueButtonPlugin` before any retirement work. **No plugin source, API, job, migration, or table is removed in PR 1.** PR 1 is documentation, audit, ADR alignment, and dependency inventory only.
 
@@ -21,14 +21,14 @@
 | `LearningPlugin` retained | `src/plugins/learning-plugin/learning-plugin.plugin.ts` | — | ✅ Confirmed |
 | `MarketplaceIndexerPlugin` retained | `src/plugins/marketplace/` | — | ✅ Confirmed |
 | `BigBlueButtonPlugin` present (to retire) | `src/plugins/bigbluebutton-plugin/bigbluebutton.plugin.ts` | — | ✅ Confirmed |
-| `PilosAccessSyncPlugin` exists | NOT FOUND anywhere in repo | `search_codebase("PilosAccessSync")` | ⬜ New plugin to create |
+| `PilosAccessSyncPlugin` exists | Not present at the original PR1 audit baseline; a Vendure-side implementation was subsequently added to the local working tree under `src/plugins/pilos-access-sync/` | §11 update (2026-11-30); confirm merged state on the target branch before relying on it | 🟡 Implemented locally; reliability follow-up and merge/validation remain open |
 | `BbbOrganization.channelId` | `@Column() channelId: string;` | `src/plugins/bigbluebutton-plugin/entities/bbb-organization.entity.ts:23` | ✅ Confirmed |
 | `BbbOrganizationMember.customerId` | `@Column() customerId: string;` | `src/plugins/bigbluebutton-plugin/entities/bbb-organization-member.entity.ts:38` | ✅ Confirmed |
 | `BbbOrganizationMember.keycloakSub` | `@Column({ nullable: true }) keycloakSub: string;` | `src/plugins/bigbluebutton-plugin/entities/bbb-organization-member.entity.ts:60` | ✅ Confirmed |
 | Subscription entities (6 listed) | All 6 present + `RenewalPaymentReconciliationRequired` | `src/plugins/subscription/entities/` | ✅ Confirmed |
 | Razorpay provider/verifier/processor | All present | `src/plugins/subscription/providers/razorpay/` | ✅ Confirmed |
 | `SubscriptionRenewalService` + dunning task | Present | `subscription-renewal.service.ts`, `subscription-dunning.task` | ✅ Confirmed |
-| PILOS source integration in repo | None — only documentation references | `search_codebase("pilos", "PILOS")` | ✅ Confirmed (no code yet) |
+| PILOS Laravel receiving API in this repo | PILOS is a separate Laravel repository; this Vendure repository contains only the sender/projection side | Separate PILOS repository; §11 | Out of scope here; receiver contract and backend enforcement require separate verification |
 
 ---
 
@@ -49,7 +49,7 @@ New plugin:
 
 | Plugin | Path | Role |
 |---|---|---|
-| `pilos-access-sync-plugin` | `src/plugins/pilos-access-sync-plugin/` (NEW) | Keycloak user provisioning, subject mapping, tenant membership sync, PILOS entitlement sync, durable outbox + retry, reconciliation |
+| `PilosAccessSyncPlugin` | `src/plugins/pilos-access-sync/` | Vendure-side tenant entitlement outbox, authenticated delivery, retry, reconciliation and sync dashboard. Keycloak identity-to-Channel mapping remains owned by TenantPlugin; PILOS owns its moderator membership and operational roles. |
 
 **No placeholder plugin is registered in PR 1.** The BBB registration in `vendure-config.ts` remains until PR 7, when the replacement integration is validated.
 
@@ -236,13 +236,13 @@ The single authoritative subscription lifecycle (`OrganizationSubscription`) is 
 4. Razorpay webhooks persisted + reconciled (SubscriptionPlugin)
 5. Vendure determines effective subscription state
 6. Outbox event → PILOS entitlement sync (PilosAccessSyncPlugin)
-7. Keycloak users + tenant membership synchronized (PilosAccessSyncPlugin)
-8. PILOS grants access only when valid tenant member + active entitlement (backend enforcement)
+7. Keycloak identity is mapped to the Vendure Channel by TenantPlugin using validated `iss + sub`.
+8. PILOS independently manages moderator membership/roles and grants access only when the member is authorised and the tenant entitlement is active.
 9. Expiry/suspension → PILOS blocks new protected operations; owner can still log in to Vendure and renew
 
 Billing model: fixed monthly subscription. Meeting duration/attendance/attendee-hours do **not** influence price.
 
-### PILOS entitlement contract (proposed — not yet implemented)
+### PILOS entitlement contract (Vendure projection implemented; PILOS receiver is external and must be verified)
 
 ```json
 {
@@ -250,13 +250,17 @@ Billing model: fixed monthly subscription. Meeting duration/attendance/attendee-
   "status": "ACTIVE",
   "plan": "STARTER",
   "version": 12,
+  "period_start": "2026-11-27T00:00:00Z",
   "valid_until": "2026-12-27T00:00:00Z"
 }
 ```
 
 - Single tenant-level entitlement for all moderators
+- Version is monotonically increasing per Channel, including across subscription replacement/resubscription; it is not merely the row-local subscription version.
 - PILOS checks both tenant entitlement AND individual membership
 - Backend enforcement required — Keycloak role/login alone is insufficient
+- `valid_until` is finite for ACTIVE and is enforced even if a delivery is delayed
+- Sender-recorded delivery and PILOS-confirmed persistence are distinct states
 
 ### Corrected implementation sequence (9 PRs)
 
@@ -266,11 +270,12 @@ Billing model: fixed monthly subscription. Meeting duration/attendance/attendee-
 | PR 2 | Tenant model | Tenant + moderator identity ownership into TenantPlugin; Channel as tenant key | PR 1 |
 | PR 3 | Subscription adaptation | Adapt SubscriptionPlugin for fixed monthly PILOS access plan | PR 1 |
 | PR 4 | Keycloak integration | Provision users, link identities, synchronize membership | PR 2 |
-| PR 5 | PILOS entitlement API | Tenant-level entitlement projection + server-side enforcement (PILOS side) | PR 3 |
-| PR 6 | Access synchronization | Transactional outbox, retry, reconciliation, dashboard status (PilosAccessSyncPlugin) | PR 4, PR 5 |
-| PR 7 | BBB plugin retirement | Remove plugin registration, source, APIs, jobs, obsolete dependencies | PR 6 |
+| PR 5 | Tenant entitlement projection | Vendure Admin API projection plus the external PILOS tenant-level receiving/enforcement API; the Laravel receiver is outside this repository | PR 3 |
+| PR 6 | Vendure access synchronization | `PilosAccessSyncPlugin`: outbox, authenticated delivery, retries, reconciliation and sync dashboard; PILOS-side membership remains PILOS-owned | PR 4, PR 5 |
+| PR 6-G | Synchronization reliability | Atomic claiming/lease recovery, committed-state snapshots, complete lifecycle coverage, Channel-wide monotonic versioning, idempotent reconciliation and truthful delivery status | PR 6 |
+| PR 7 | BBB plugin retirement | Remove plugin registration, source, APIs, jobs and obsolete dependencies only after PILOS access is operationally validated | PR 6 + PR 6-G acceptance |
 | PR 8 | Database migration & cleanup | Preserve historical records; safely retire obsolete schema via Vendure CLI migration | PR 7 |
-| PR 9 | E2E & launch verification | Provision → subscribe → login → meeting → expiry → renewal | PR 8 |
+| PR 9 | E2E & launch verification | Provision → subscribe → authenticate → operate meeting → expiry → renewal | PR 8 |
 
 **PR boundary rule:** PR 1 is documentation, audit, ADR alignment, and dependency inventory only. No BBB source, registration, migration, or table is deleted in PR 1. BBB removal occurs only in PR 7, after replacement functionality is validated (PR 6).
 
@@ -333,3 +338,37 @@ ls src/plugins/subscription/providers/razorpay/        # provider, verifier, pro
 search_codebase("PilosAccessSync")                      # not found
 search_codebase("bigbluebutton-plugin")                 # external consumers listed above
 ```
+
+
+---
+
+## 11. Subsequent implementation update — 2026-11-30
+
+This section updates the original PR1 baseline without rewriting its historical findings.
+
+### Vendure-side progress reported after PR1–PR5
+
+- PR1–PR5 form the committed baseline on `main` at the time of this update.
+- The initial Vendure-side `PilosAccessSyncPlugin` implementation has been supplied in the local working tree at `src/plugins/pilos-access-sync/`. It includes the outbox entity/service, HTTP delivery, lifecycle listener, scheduled delivery/reconciliation tasks, Admin GraphQL operations and a dashboard route.
+- The outbox migration `1795954620132-pilos-outbox-event.ts` was generated through the Vendure CLI. It must still be reviewed and applied through the governed migration workflow before the plugin is relied on in a database.
+- Keycloak identity mapping and explicit Channel assignment are owned by TenantPlugin. PILOS moderator membership and operational roles are not created merely by setting `KeycloakIdentity.channelId`; PILOS must enforce its own membership records.
+- The supplied PR6 implementation report states that TypeScript compilation and local server startup succeeded. Those checks establish compilation/startup only, not reliable delivery or production readiness.
+
+### PR6-G reliability gate identified in subsequent review
+
+The following corrections remain required before PR7:
+
+1. Retry selection must include due `failed` events, not only `pending` events.
+2. Event processing must use an atomic claim with a recoverable lease so concurrent workers cannot process the same row and crashed workers do not strand it.
+3. Outbox payloads must be built from the committed subscription state, not a stale pre-CAS entity carried by an event.
+4. Every effective lifecycle transition must synchronize, including local past-due transitions, scheduled end-of-period cancellation, dunning exhaustion and resubscription.
+5. Entitlement versions must be monotonic per Channel across replacement subscription rows.
+6. Read-only status queries must not create outbox rows. Explicit repair must be idempotent and account for `active`, `past_due` and `cancelled` source states.
+7. A dashboard retry action must invoke the dead-letter requeue mutation rather than display an informational toast.
+8. Sender-recorded delivery must be distinguished from PILOS-confirmed persisted entitlement version.
+
+### External PILOS boundary
+
+The Laravel PILOS repository is a separate codebase. This Vendure audit does not establish that its tenant entitlement write endpoint, persistence, stale-version rejection, or backend membership enforcement has been implemented or verified. Those are separate acceptance items and must be confirmed in the PILOS repository before BBB retirement.
+
+**PR7 gate:** Do not remove BigBlueButtonPlugin until the PR6-G reliability items are implemented and the PILOS receiver confirms persisted tenant entitlement versions, backend tenant isolation, moderator membership checks and expiry enforcement.
