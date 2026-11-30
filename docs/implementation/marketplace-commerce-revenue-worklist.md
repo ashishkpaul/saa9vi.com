@@ -1,7 +1,7 @@
 # Marketplace Commerce & Revenue — Implementation Worklist
 
 **Status:** Proposed worklist based on ADR-055  
-**Baseline:** repository `main` at `e7d3bf3db0b855a6d56a6cc47de6f72ce148d9f0`; MCR-1.3 backend slice merged in PR #19 and test-harness fixes merged in PR #20  
+**Baseline:** repository `main` at `fd83295c5d41c858ae8287074a43a2631c2ddb80` (PR15 story decomposition); MCR-1.3 backend slice merged in PR #19 and test-harness fixes merged in PR #20  
 **Purpose:** Sequence future engineering work without reimplementing existing foundations. Re-inspect source and the active branch before every implementation slice.
 
 ## Mandatory rules
@@ -60,6 +60,8 @@ Commerce-programme outcome:
 
 ### MCR-1.2 — Complete Flow B webhook and recovery lifecycle (P0)
 
+**Engineering-story mapping:** [CAP-08-S03 — durable webhook and recovery](integration-gaps-worklist.md#G-3--implement-tenant-flow-b-webhookrecovery-lifecycle). The Integration Gaps Worklist owns its detailed criteria/status; do not duplicate them here.
+
 **Canonical source-level implementation task:** [Integration G-3 — tenant Flow B webhook/recovery](integration-gaps-worklist.md#G-3--implement-tenant-flow-b-webhookrecovery-lifecycle). The detailed signature, inbox, idempotency and reconciliation criteria live there; do not duplicate them here.
 
 Commerce-programme outcome:
@@ -70,6 +72,34 @@ Commerce-programme outcome:
 **Acceptance:** the tenant payment lifecycle recovers correctly from valid, invalid, duplicate, delayed and replayed provider events, with operator-visible reconciliation.
 
 ### MCR-1.3 — Marketplace tenant-channel checkout (P0)
+
+**Engineering story:** `CAP-10-S01`
+
+| Field | Value |
+|---|---|
+| Primary capability | CAP-10 — Marketplace tenant-channel checkout |
+| Related capabilities | CAP-04, CAP-08, CAP-09 |
+| Actor / beneficiary | Marketplace customer and tenant |
+| Priority / status | P0 / IN_PROGRESS |
+| Owner | Unassigned |
+| Updated | 2026-11-30 |
+| Source baseline | Documentation: `main@fd83295c5d41c858ae8287074a43a2631c2ddb80`; current evidence boundary is stated below. |
+| Binding decisions | INV-001; INV-002; INV-004; ADR-051/ADR-054 ACCEPTED; ADR-055 PROPOSED |
+| Dependencies | BLOCKING: CAP-08-S01, CAP-08-S02, CAP-08-S03; MCR-0.1/MCR-0.3 E2E; tenant-route/trust checks |
+
+**Outcome:** As a marketplace customer, I want to buy a tenant's offering from the shared marketplace while that tenant remains seller and payee, so that the order and payment remain in the owning Channel.
+
+**Scope:** Current backend scope is public BBB sessions with a valid ProductVariant mapping. Complete the storefront/Shop API payment sequence and prove one tenant per initial cart/order. Generic products, guest checkout, cross-tenant parent carts and automatic learner admission are excluded.
+
+**Acceptance criteria**
+- **AC-01:** Given a marketplace listing, when checkout starts, then the server resolves seller, Channel and variant from persisted data; browser-supplied claims cannot choose payee or order owner.
+- **AC-02:** Given an authenticated buyer with a valid Customer association in the owning Channel, when the cart is prepared, then Vendure operates in that Channel, reprices from catalogue data, returns only eligible tenant payment methods and stamps `paymentPurpose=tenant-client`.
+- **AC-03:** Given the prepared tenant cart, when the storefront completes provider-order creation, `addPaymentToOrder` and confirmation, then the correct tenant-owned order settles with 0% Saa9vi commission.
+- **AC-04:** Given foreign-Channel identities/items, invalid attribution or cross-tenant cart content, when checkout is attempted, then it is rejected without exposing another tenant's order.
+- **AC-05:** Given successful checkout but no separate academic admission/fulfilment decision, then checkout alone creates no course admission or learner entitlement.
+
+**Verification:** The worklist records 18/18 focused service tests, codegen/build and 7/7 commission E2E after PR #20. Marketplace projection E2E with `PaymentsPlugin`, full two-tenant Shop API E2E, storefront journey and provider Test Mode remain NOT VERIFIED.
+
 - [x] Add `createMarketplaceSessionCheckout(sessionId, marketplaceRef?)` backed by a dedicated Checkout service/resolver; this first cut intentionally supports only public BBB sessions with a valid variant mapping.
 - [x] Retrieve/validate seller, current listing state, Commercial Entitlement, Channel and Product/Variant mapping from persisted data; ignore any browser-supplied seller/channel/variant claim.
 - [x] Use `RequestContext.copy(ownerChannel)`, target-Channel Customer validation and Vendure `ActiveOrderService.getActiveOrder` to establish/retrieve the authenticated buyer's target-Channel cart.
@@ -93,6 +123,33 @@ Commerce-programme outcome:
 > **Design contract:** [Learner Commerce Domain Contract](../architecture/learner-commerce-domain-contract.md) is the review proposal for MCR-2.1 and MCR-2.2. **Business sequence: interest → admin contact/call → learner agreement on joining time → trainer-controlled zero-cost admission → optional tenant-directed collection later.** Interest submission triggers an email to the owning tenant admin but does not enroll the learner or grant access. Only an authorized trainer/admin disposition invokes the existing invite/enroll workflow. Paid continuation remains optional; collection can use the tenant PG or an external/manual method with distinct provenance. The checklist remains open pending policy agreement; do not add entities, API fields or migrations until the decisions are accepted.
 
 ### MCR-2.1 — Learner-to-tenant recurring lifecycle (P0)
+
+**Engineering story:** `CAP-08-S04`
+
+| Field | Value |
+|---|---|
+| Primary capability | CAP-08 — Tenant-client payment collection |
+| Related capabilities | CAP-11 |
+| Actor / beneficiary | Tenant administrator and learner/customer |
+| Priority / status | P0 / PROPOSED |
+| Owner | Unassigned |
+| Updated | 2026-11-30 |
+| Source baseline | Documentation: `main@fd83295c5d41c858ae8287074a43a2631c2ddb80`; current evidence boundary is stated below. |
+| Binding decisions | ADR-051 ACCEPTED for per-tenant payment ownership; ADR-054 ACCEPTED for one-time Flow B; ADR-055 PROPOSED; Learner Commerce Domain Contract PROPOSED |
+| Dependencies | BLOCKING before implementation: accept recurring/fixed-term semantics, account ownership, identity scope, paid-period/grace/dunning/cancellation/refund and reconciliation policy; do not reuse OrganizationSubscription |
+
+**Outcome:** As a tenant administrator, I want learner billing represented separately from the tenant's Saa9vi subscription, so that tenant-owned recurring/fixed-term payments and time-bounded learner access are managed correctly.
+
+**Scope:** Design a separate Channel-scoped learner billing context for customer, course/service, offer, amount/currency, provider references, paid periods, attempts and lifecycle status. Excludes tenant `OrganizationSubscription`, initial academic admission and implementation before policy acceptance.
+
+**Acceptance criteria**
+- **AC-01:** Given a tenant learner offer, when the billing contract is defined, then it captures Channel, learner/customer, course/service, amount/currency, billing interval or fixed term, provider reference, paid period and status.
+- **AC-02:** Given provider events, when billing state changes, then billing facts are append-only and webhook receipts are persisted before processing with duplicate/out-of-order handling.
+- **AC-03:** Given renewal, failure, grace, cancellation, refund/chargeback or expiry, when lifecycle state is applied, then paid period and access effects are explicit, bounded and tenant-scoped.
+- **AC-04:** Given a tenant platform subscription exists, when learner billing is created, then `OrganizationSubscription` is not reused as the learner subscription.
+
+**Verification / readiness:** Decision and architecture review first. No entity, API field, migration or provider integration is authorized by this proposed story. Design acceptance is NOT RUN.
+
 - [ ] Keep `OrganizationSubscription` for tenant-to-Saa9vi only.
 - [ ] Design a separate channel-scoped learner subscription bounded context.
 - [ ] Model customer, course/service, plan, amount/currency, billing interval or fixed term, provider refs, paid period and status.
@@ -102,7 +159,65 @@ Commerce-programme outcome:
 - [ ] Acceptance: tests cover tenant isolation, duplicate/out-of-order webhooks, renewal, failure, recovery, cancellation and expiry.
 
 ### MCR-2.2 — Course enrollment and entitlement convergence (P0)
-- [ ] Audit CourseEnrollment FSM, TenantLearnerMembership admission and BbbEntitlement contracts; keep enquiry/contact states outside the academic enrollment FSM.
+
+**Engineering-story decomposition:** MCR-2.2 remains the parent worklist reference and is split into two independently reviewable outcomes. Academic admission and commercial access issuance must not be collapsed into one state machine.
+
+#### CAP-05-S01 — Capture learner interest and apply trainer-controlled admission
+
+**Engineering story:** `CAP-05-S01`
+
+| Field | Value |
+|---|---|
+| Primary capability | CAP-05 — Learner enquiry, admission and enrollment |
+| Related capabilities | CAP-02, CAP-03, CAP-06 |
+| Actor / beneficiary | Learner and tenant administrator/instructor |
+| Priority / status | P0 / PROPOSED |
+| Owner | Unassigned |
+| Updated | 2026-11-30 |
+| Source baseline | Documentation: `main@fd83295c5d41c858ae8287074a43a2631c2ddb80`; current evidence boundary is stated below. |
+| Binding decisions | INV-001; ADR-053; ADR-055 PROPOSED; Learner Commerce Domain Contract PROPOSED |
+| Dependencies | BLOCKING before implementation: accept enquiry lifecycle, tenant notification, trainer disposition and admission policy; inspect CourseEnrollment FSM and TenantLearnerMembership |
+
+**Outcome:** As a learner, I want to express interest and agree joining details before an authorised trainer decides admission, so that enquiry is not mistaken for enrollment or access.
+
+**Acceptance criteria**
+- **AC-01:** Given learner interest is submitted, when accepted, then a tenant-scoped enquiry/event is durably saved before retryable notification is attempted.
+- **AC-02:** Given notification, contact/call, agreed joining time or active academy membership without trainer disposition, then no CourseEnrollment or course/BBB access is created.
+- **AC-03:** Given an authorised trainer/admin records an explicit disposition, when it is invite/enroll, follow-up, waitlist or decline, then only the permitted transition invokes the existing invitation/enrollment workflow and preserves academy-membership checks.
+- **AC-04:** Given another tenant context, when an enquiry is read or changed, then tenant isolation rejects access.
+
+**Verification / readiness:** Review current FSM; test tenant isolation, notification retry/idempotency and all disposition outcomes. Policy and implementation acceptance are NOT RUN.
+
+#### CAP-11-S01 — Converge eligible admission and commercial facts into bounded course access
+
+**Engineering story:** `CAP-11-S01`
+
+| Field | Value |
+|---|---|
+| Primary capability | CAP-11 — Digital fulfilment and learner access |
+| Related capabilities | CAP-05, CAP-06, CAP-08 |
+| Actor / beneficiary | Enrolled learner and tenant administrator |
+| Priority / status | P0 / PROPOSED |
+| Owner | Unassigned |
+| Updated | 2026-11-30 |
+| Source baseline | Documentation: `main@fd83295c5d41c858ae8287074a43a2631c2ddb80`; current evidence boundary is stated below. |
+| Binding decisions | INV-001; INV-002; ADR-055 PROPOSED; ADR-056 PROPOSED; Learner Commerce Domain Contract PROPOSED |
+| Dependencies | BLOCKING: CAP-05-S01 admission contract and accepted grant provenance/expiry rules; ADR-056 Product/Variant/fulfilment decisions where catalogue purchase is in scope |
+
+**Outcome:** As an admitted learner, I want access to reflect approved admission or verified time-bounded continuation, so that academic status remains authoritative and access expires according to policy.
+
+**Scope:** Separate enrollment state, zero-cost admission provenance, verified paid continuation and bounded access grants. Excludes payment-created initial admission, indefinite access, PILOS moderator membership and unresolved Product/Variant or digital-shipping changes.
+
+**Acceptance criteria**
+- **AC-01:** Given no authorised trainer admission has established eligible course enrollment, when payment is authorized or settled, then it does not create initial academic admission.
+- **AC-02:** Given a learner is already `ENROLLED` with required ACTIVE academy membership, when verified payment or authorised manual/offline collection extends continuation, then only the relevant tenant/course access period is extended.
+- **AC-03:** Given renewal, duplicate event, refund/chargeback or paid-period expiry, when convergence runs, then grants are bounded/idempotent and `INVITED`, `SUSPENDED`, `WITHDRAWN` and `COMPLETED` are never promoted or overwritten.
+- **AC-04:** Given `PaymentAuthorized` without `PaymentSettled`, foreign-Channel mapping or invalid provenance, then no paid grant is issued and the denial is auditable.
+- **AC-05:** Given a learner joins a live session, then learner/course eligibility and the separate live-session authorization are independently enforced.
+
+**Verification / readiness:** Architecture review first; later tests must cover tenant isolation, status preservation, authorization-vs-settlement, replay/idempotency, renewal, expiry and refund/chargeback. Policy and implementation acceptance are NOT RUN.
+
+- [ ] Audit CourseEnrollment FSM, TenantLearnerMembership admission and BbbEntitlement contracts; keep enquiry/contact states outside the academic enrollment FSM. This checklist is shared by CAP-05-S01 and CAP-11-S01; each item must be completed by the story that owns its acceptance outcome.
 - [ ] Design learner course-interest capture and a tenant-scoped `CourseInterestSubmitted` event.
 - [ ] Notify the responsible tenant admin by retryable/idempotent email after the enquiry is durably saved.
 - [ ] Design admin call/contact outcome, agreed joining-session time (timezone-aware) and explicit trainer disposition (enroll, invite, follow-up, waitlist or decline).
