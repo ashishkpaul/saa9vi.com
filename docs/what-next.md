@@ -98,7 +98,7 @@ Canonical detail: [Marketplace Commerce & Revenue — MCR-0/MCR-1](implementatio
 
 **Exit condition for BBB retirement:** PILOS has demonstrated the accepted entitlement and authorization contract in its backend and runtime. A Vendure sender HTTP success or local outbox status is not, by itself, evidence that PILOS persisted the entitlement.
 
-Canonical detail: [ADR-057](adr/adr-057-pilos-keycloak-monthly-subscription-gating.md), [PILOS/BBB migration audit](implementation/pr1-bbb-retirement-pilos-integration-audit.md), [Roadmap — PILOS sequence](implementation/roadmap.md#pilos-migration-sequence).
+Canonical detail: [ADR-057](adr/adr-057-pilos-keycloak-monthly-subscription-gating.md), [PILOS/BBB migration audit](implementation/pr1-bbb-retirement-pilos-integration-audit.md), [Roadmap — PILOS sequence](implementation/roadmap.md#4-pilos-migration-sequence-and-non-negotiable-gate).
 
 ### Priority 1 — Learner admission, paid continuation and digital fulfilment
 
