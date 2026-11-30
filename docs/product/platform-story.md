@@ -148,7 +148,7 @@ Existing BBB capacity grants, usage ledgers and metered-usage records are histor
 
 **Flow B — customer pays the tenant:** the learner/customer pays the tenant through the tenant's own configured payment account, currently designed around per-tenant Razorpay. The tenant remains the payee and Saa9vi commission remains 0%. Flow B is separate from Flow A; account credentials, orders, payment records and webhook recovery must not cross the two flows.
 
-A tenant may also accept collections outside the integrated online gateway where the approved learner-commer​​ce policy supports it. Provider-verified collections and tenant-attested/offline collections must never be represented as the same kind of evidence.
+A tenant may also accept collections outside the integrated online gateway where the approved learner-commerce policy supports it. Provider-verified collections and tenant-attested/offline collections must never be represented as the same kind of evidence.
 
 ## 4. Product and service boundaries
 
