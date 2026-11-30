@@ -1,7 +1,7 @@
 # Engineering Story Standard
 
 **Updated:** 30 November 2026  
-**Status:** Accepted documentation convention  
+**Status:** Proposed for adoption (PR12)  
 **Applies to:** New and materially revised engineering stories in the Saa9vi repository  
 **Template:** [Engineering Story Template](engineering-story-template.md)  
 **Product taxonomy:** [Platform Capability Map](../product/platform-capability-map.md)
