@@ -1,7 +1,7 @@
 # Saa9vi Master Delivery Plan — What Next
 
 **Updated:** 30 November 2026  
-**Repository baseline:** `main` at `5d1968f7c80e914036033507d1595fc2fe823a34`  
+**Repository baseline:** `main` at `fd83295c5d41c858ae8287074a43a2631c2ddb80`  
 **Related roadmap:** [Product & Engineering Roadmap](implementation/roadmap.md)
 
 > **Purpose:** Provide one current, prioritized entry point for the next delivery actions across Saa9vi. This document orders the work and identifies dependencies; it does not duplicate implementation checklists or release evidence.
@@ -21,7 +21,9 @@ The [Platform Story](product/platform-story.md) describes actor journeys. The [P
 
 **Do not create a second status checklist.** Update a task only in its canonical worklist; update release evidence only in Production Readiness. This document may summarize a task's current state, but its linked worklist remains the detailed status owner.
 
-**Story-ID rule:** Existing IDs such as `G-3`, `MCR-1.3` and `PR6-G` remain unchanged. PR13 allocated no new `CAP-xx-Snn` or `PLAT-Snn` IDs. PR14 adopts the engineering-story standard; subsequent decomposition PRs may add capability-linked IDs beside existing references in their canonical worklists. Allocate each ID only when its story is accepted into that worklist.
+**Story-ID rule:** Existing programme references such as `G-1/G-2/G-3`, `MCR-1.3`, `MCR-2.1/MCR-2.2` and `PR6/PR6-G` remain unchanged. PR14 adopted the engineering-story standard. PR15 allocates the first capability-linked IDs beside those references in their canonical worklists; each story has one primary capability and one canonical owner.
+
+**PR15 first decomposition:** PILOS — `CAP-07-S01`, `CAP-15-S01`, `CAP-03-S01` ([PILOS/BBB audit](implementation/pr1-bbb-retirement-pilos-integration-audit.md)); Flow B — `CAP-08-S01`–`CAP-08-S03` ([Integration G-1/G-2/G-3](implementation/integration-gaps-worklist.md#track-g--current-code-audit-follow-ups-baseline-2026-11-16)); marketplace checkout — `CAP-10-S01`; learner billing/admission/access — `CAP-08-S04`, `CAP-05-S01`, `CAP-11-S01` ([MCR worklist](implementation/marketplace-commerce-revenue-worklist.md)). Detailed criteria and status remain in those canonical worklists.
 
 ## 2. Current baseline and known state
 
