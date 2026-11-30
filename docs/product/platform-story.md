@@ -1,124 +1,194 @@
-# Platform Story
+# Saa9vi Platform Story
 
-> **Purpose:** Explain Saa9vi through the journeys of the people and businesses using it. This is the product-level narrative; implementation details, state machines and infrastructure flows belong in `docs/architecture/` and the implementation worklists.
+**Updated:** 30 November 2026  
+**Document type:** Product vision and actor journeys  
+**Companion:** [Platform Capability Map](platform-capability-map.md)
 
-## What Saa9vi is
+> **Purpose:** Describe the outcomes Saa9vi provides to academies, instructors, learners, marketplace customers and platform operators. This is a product-level narrative. Detailed engineering design belongs in architecture contracts and ADRs; implementation status and delivery order belong in the roadmap and canonical worklists.
 
-Saa9vi is a multi-tenant education business and commerce platform for coaching institutes, tutors, trainers and academies. A tenant manages its own learners, instructors, courses, live teaching, services and physical learning products. Saa9vi provides shared discovery, optional tenant-branded storefront hosting, learning/live-class infrastructure and platform services.
+## 1. What Saa9vi is
 
-The platform follows a zero-commission model: tenants receive payments from their own customers. Saa9vi earns from platform subscriptions, marketplace advertising, optional storefront hosting, BigBlueButton usage and optional platform services.
+Saa9vi is a multi-tenant education business and commerce platform for coaching institutes, tutors, trainers and academies. Each academy operates its own workspace to manage its people, courses, services, learners, teaching activity and customer sales. Saa9vi provides shared discovery, tenant commerce, learning capabilities, live-teaching services and platform operations.
 
-## The people and their journeys
+A tenant is represented by one Vendure Channel (INV-001). The tenant owns its customer relationships, catalogue and tenant-client revenue. Saa9vi supplies the shared platform and does not take a commission from tenant-client transactions.
 
-### 1. Tenant owner — start and operate an academy
+The product brings together four connected journeys:
 
-An academy owner registers with Saa9vi. The platform provisions the academy's tenant workspace and administrator. The owner completes the academy profile, sets up instructors and staff, configures teaching and learner-admission policies, and chooses how the academy will reach customers.
+1. **Build an academy:** register, configure the tenant workspace, manage people and publish offerings.
+2. **Teach and support learners:** handle enquiries and admission, deliver learning, schedule classes and support participation.
+3. **Reach customers and sell:** publish eligible offerings to the tenant storefront and shared marketplace, collect payment and fulfil the sale.
+4. **Operate the service:** manage platform subscription, identity, access, support, reconciliation and optional services.
+
+The companion [Capability Map](platform-capability-map.md) gives these journeys stable capability identifiers. It is a product taxonomy, not a claim that every capability is implemented or production-ready.
+
+## 2. People and their journeys
+
+### 2.1 Tenant owner — start and sustain an academy
+
+An academy owner registers with Saa9vi. The platform establishes the academy's tenant workspace, Seller relationship and owner administration. The owner completes the academy profile, chooses a platform plan, invites or configures staff, and sets up the academy's public presence.
 
 The owner can:
-- Publish courses, scheduled live sessions, recorded learning material, workshops and services.
-- Create or connect product records for books and other physical learning materials.
-- Configure the tenant's own payment gateway for customer collections.
-- Choose whether each eligible product appears on the Saa9vi marketplace, the academy's own storefront, or both.
-- Optionally connect a verified seller-owned custom domain and use a tenant-branded storefront hosted by Saa9vi.
+- Configure the academy's identity, contact details, teaching model and admission policies.
+- Manage tenant administrators, instructors and other authorised staff.
+- Choose and manage the Saa9vi platform subscription.
+- Configure the tenant's own payment account for customer collections.
+- Decide which eligible products and courses are published to the shared marketplace, tenant storefront, or both.
+- Optionally connect a verified seller-owned custom domain for a tenant-branded storefront.
 
-A custom-domain storefront is optional. A tenant can participate in the central marketplace without buying storefront hosting. Saa9vi no longer provisions generated seller storefronts such as `{tenantSlug}.saa9vi.com`; `tenantSlug` is an internal marketplace identity, with a central seller route such as `/sellers/{tenantSlug}`. A verified seller-owned custom domain is an alternative storefront address.
+The central marketplace route can represent a seller without requiring a custom domain. A custom domain and its hosting are optional services, not prerequisites for marketplace participation. Saa9vi does not provision generated seller storefront subdomains such as `{tenantSlug}.saa9vi.com`; `tenantSlug` is an internal marketplace identity, with a central seller route such as `/sellers/{tenantSlug}`.
 
-### 2. Tenant administrator — manage the academy
+The owner must retain access to Vendure's subscription and billing area to renew or resolve payment even when the tenant's PILOS service entitlement is expired or suspended. Blocking live-service operations must not block platform subscription renewal.
 
-The tenant administrator manages the academy's catalogue, collections and learning content; admits learners; assigns instructors; schedules sessions; communicates with learners; and reviews orders, payments and fulfilment. Staff permissions and tenant data remain isolated to that academy.
+### 2.2 Tenant administrator — run academy operations
 
-Products and services have three separate business dimensions:
+The tenant administrator manages the academy's day-to-day work: catalogue, collections, learning content, learner enquiries, admission, instructors, schedules, communications, orders, collections and fulfilment.
 
-| Dimension | Examples |
-|---|---|
-| Product type | Live course, recorded content, consultation, workshop, book, physical merchandise |
-| Billing model | Free, one-time, recurring subscription, fixed-term subscription, per-session, package |
-| Fulfilment model | Digital enrollment/entitlement, scheduled service/booking, physical order fulfilment |
+All tenant business data and operations remain scoped to the academy's Channel. A tenant administrator must not be able to see or change another tenant's learners, products, orders, payment configuration or staff.
 
-The tenant chooses the appropriate billing model. Ongoing coaching and courses should normally offer subscriptions, while a defined-term course may charge upfront and a standalone download, workshop, consultation or book may use a one-time or package price.
+The academy separates three dimensions when it creates an offering:
 
-### 3. Instructor — teach and support learners
+| Dimension | Question | Examples |
+|---|---|---|
+| Product type | What is being offered? | Live course, recorded course, consultation, workshop, book |
+| Billing model | How is the customer charged? | Free, one-time, recurring, fixed-term, per-session, package |
+| Fulfilment model | What happens after acceptance/payment? | Academic admission, digital access, scheduled service, physical delivery |
 
-Instructors create or contribute to course content, prepare live sessions, manage their teaching schedule, conduct classes through BigBlueButton, and follow learner participation and attendance. Academy administrators retain control of course publication, learner admission and staff permissions.
+These dimensions are independent. A course is not automatically recurring because it is a course, and a physical product is not digitally fulfilled because it is sold through the marketplace.
 
-### 4. Learner — discover, try, subscribe and learn
+### 2.3 Instructor or moderator — teach and operate live classes
 
-A learner discovers an academy, instructor, course or scheduled class through the central marketplace or an academy storefront. They can review the academy, teaching format, schedule, product information and available commercial options.
+An instructor prepares course content, contributes learning materials, manages the teaching schedule, conducts classes and follows learner participation. The academy retains control over publication, learner admission and staff permissions.
 
-**Free trial:** Where an academy offers a trial, the learner registers without paying and receives a limited trial access grant. The trial is separate from paid enrollment: no paid order, payment mandate or automatic subscription conversion is created by default. The learner explicitly chooses a paid plan or term after the trial.
+An instructor who is also an authorised live-service moderator uses the approved identity and access path to operate the academy's live rooms and meetings. In the target integration:
 
-**Paid learning:** The learner chooses the tenant's subscription, fixed-term or other permitted price model. Payment is collected by the tenant through its own configured payment gateway. After payment is verified, Saa9vi provisions the relevant digital access: course enrollment, recorded content access and/or time-bounded BigBlueButton entitlements. Renewal extends the paid access period; expiry, grace and cancellation follow the tenant's published policy.
+- Keycloak authenticates the person through OIDC.
+- Vendure owns the tenant and the commercial subscription.
+- PILOS owns its local moderator membership and operational roles, as well as rooms, meetings, attendance, recordings and meeting lifecycle.
+- PILOS permits protected tenant operations only when both the tenant entitlement is valid and the person has the required PILOS membership and role.
 
-**Live learning:** The learner joins an eligible scheduled session or room. Access is determined by the relevant enrollment, entitlement and academy-admission rules. Meeting infrastructure usage is tracked separately from the learner's course price.
+A Keycloak login or role claim alone does not confer access to a tenant's live operations. During the migration, existing Vendure BBB operations remain in place until the PILOS replacement has passed its acceptance gates. The target ownership described here must not be read as confirmation that the migration is already complete.
 
-### 5. Marketplace customer — buy from a tenant
+### 2.4 Learner — enquire, gain admission and learn
 
-The Saa9vi marketplace is both a shared discovery surface and the target shared commerce storefront. It can present product pages, cart and checkout while the tenant remains the seller and payment recipient.
+A learner discovers an academy, instructor, course or scheduled class through the shared marketplace or a tenant storefront. The learner can review the course, teaching format, schedule, requirements and any commercial offer.
 
-The intended checkout contract is:
+The intended learner journey is **interest → contact → agreement → trainer-controlled admission → learning**:
 
-1. The server resolves the tenant that owns the selected product.
-2. The cart and Vendure order are created in that tenant's Channel, not the default marketplace Channel.
-3. The marketplace displays payment methods eligible for that tenant's checkout context.
-4. The tenant's own payment gateway collects the payment.
-5. The tenant fulfils the order; Saa9vi charges no marketplace commission.
+1. The learner submits an enquiry or expresses interest.
+2. The academy receives the enquiry and contacts the learner.
+3. The learner and academy agree on joining details, such as the course, cohort or starting session.
+4. An authorised trainer or administrator makes the explicit admission decision and uses the academy's invitation/enrollment workflow.
+5. The learner participates according to the academic enrollment and access policy.
 
-The initial checkout scope is one tenant per cart/order. Items from different tenants are handled as separate seller orders. Marketplace attribution records where a sale originated; it does not determine the payee or override tenant ownership.
+An enquiry, notification, contact, agreed joining time or active academy membership does not by itself create course enrollment or course access. Initial admission may be zero-cost and does not require a payment, mandate or payment gateway setup by default. Academic enrollment is a tenant decision, not a payment side effect.
 
-**Current implementation boundary:** cross-tenant marketplace search, attribution and zero-commission ledger foundations exist. Marketplace-hosted tenant-channel checkout is the target described by ADR-055, not a completed feature in the reviewed baseline. Flow B tenant Razorpay configuration and provider-order creation exist, but the tenant PaymentMethodHandler settlement and tenant webhook/reconciliation lifecycle remain incomplete.
+**Free trial:** Where offered, a trial grants narrowly scoped, time-bounded access. It does not create a paid order, payment mandate or automatic paid-subscription conversion by default. The learner explicitly chooses a paid offer after the trial.
 
-### 6. Physical-product buyer — receive goods from the tenant
+**Paid continuation:** After admission, the academy may offer a recurring or fixed-term paid continuation. The learner accepts the offer and pays through the tenant's configured collection method. Provider-confirmed online payment and tenant-attested/offline collection must retain distinct evidence. A verified payment may create or extend a bounded commercial access period, but it does not create initial academic admission or override an academic status such as suspended, withdrawn or completed. A paid course continuation is subject to the course-specific admission and enrollment rules.
 
-Books and other physical products may be sold through the Saa9vi marketplace, the tenant's own storefront, or both. The tenant does not need a custom domain to list physical goods on the marketplace.
+**Learning and live participation:** Learner access is determined by the relevant academic enrollment and permitted content/session entitlements. The learner joins classes and uses course materials while the applicable access policy allows it. Expiry of a paid period affects the commercial access it governs; it does not rewrite the learner's academic history.
 
-Before a physical listing is made available, the tenant must opt in and have the operational prerequisites appropriate to the sale: product availability, payment readiness, inventory/stock policy, shipping or delivery coverage, tax handling, and returns/refund information.
+The learner-to-tenant recurring billing and course-access convergence model remains a separate design/implementation workstream. It must not reuse the tenant owner's Saa9vi subscription record.
 
-After payment is verified, the tenant is responsible for stock allocation, packing, shipping, delivery, customer support, cancellation, returns and refunds. This physical fulfilment lifecycle is distinct from digital access: expiry of a learner subscription does not undo a delivered book order.
+### 2.5 Marketplace customer — discover and buy from a tenant
 
-### 7. Advertiser — acquire relevant customers
+The shared marketplace helps customers discover offerings from multiple academies. The target experience may provide product pages, cart and checkout on the Saa9vi marketplace domain while preserving the academy as the seller and payee.
 
-Tenants and other approved advertisers can purchase visibility through:
-- Homepage banner placements.
-- Collection and sub-collection banners.
-- Sponsored product, course and instructor listings.
-- Product/course detail-page placements.
+The contract for a tenant-client marketplace sale is:
 
-Campaigns have approved placements, a defined period and budget, visible sponsored labels and reporting. Any impression/click-based charging must use explicit, deduplicated and fraud-resistant billable events; an ad being returned by a search API is not by itself a billable impression.
+1. The server resolves the actual tenant that owns the selected offering.
+2. Each cart and order belongs to exactly one non-default tenant Channel.
+3. The customer sees payment methods eligible for that tenant and checkout context.
+4. The tenant's own payment account receives the customer payment.
+5. The tenant fulfils the sale and owns the customer relationship.
 
-### 8. Saa9vi platform operator — provide and monetize infrastructure
+A cart containing items from different tenants is handled as separate seller orders; the initial contract does not create one cross-tenant Vendure order. Marketplace attribution records the origin of a sale. It does not determine the payee, override tenant ownership or authorise a Channel switch.
 
-Saa9vi operates the shared marketplace, tenant platform, hosting, payment integration boundaries, advertising controls and live-class infrastructure. The platform team manages tenant plans, capacity, support, moderation, billing reconciliation and operational readiness without taking ownership of tenant-client revenue.
+**Zero commission is binding:** Saa9vi does not deduct, withhold, split or settle a commission from tenant-client payments. Marketplace order attribution and a zero-value commission record are analytics/accounting history, not money owed to Saa9vi. The shared marketplace checkout experience is a target capability governed by proposed ADR-055 and its implementation worklist; this product story does not assert that the complete buyer journey is already released.
 
-## Revenue model
+### 2.6 Physical-product buyer — receive goods from the tenant
+
+A customer may buy books, printed materials or other physical learning products through the shared marketplace or the tenant storefront. A tenant does not need a custom domain to list eligible products in the marketplace.
+
+Before a physical listing is made available, the tenant must opt in and satisfy the applicable readiness requirements: available product, payment readiness, inventory policy, shipping or delivery coverage, tax handling and returns/refund information.
+
+The tenant is responsible for stock allocation, packing, dispatch, delivery, customer support, cancellations, returns and refunds. Physical fulfilment is independent of digital learning access. Expiry of a learner's subscription does not undo a delivered physical order.
+
+### 2.7 Advertiser — reach relevant customers
+
+A tenant or other approved advertiser can purchase approved visibility, such as homepage and collection banners or sponsored product, course and instructor placements.
+
+Campaigns have an approved placement, period and budget. Sponsored content is labelled. Impression- or click-based charging requires explicit, deduplicated and fraud-resistant billable events; returning an advertisement from a search or catalogue API is not itself a billable impression.
+
+### 2.8 Saa9vi platform operator — operate the shared service
+
+The Saa9vi platform operator manages the shared marketplace, tenant onboarding controls, platform subscriptions, service availability, advertising controls, payment integration boundaries, support, security, reconciliation and release operations.
+
+The operator may manage Saa9vi's platform services and enforce platform policy, but does not become the owner of tenant-client funds, the tenant's academic admission decisions or PILOS's operational moderator roles.
+
+## 3. Commercial model
+
+The commercial model separates tenant-to-Saa9vi revenue from tenant-to-customer collections.
 
 | Revenue stream | Payer | Payee | Commercial basis |
 |---|---|---|---|
-| Tenant SaaS subscription | Tenant admin | Saa9vi | Recurring plan for platform capabilities |
-| BigBlueButton usage/capacity | Tenant admin | Saa9vi | Included quota, prepaid capacity or metered usage |
-| Marketplace advertising | Tenant/advertiser | Saa9vi | Campaign fee, fixed placement and later validated CPC/CPM |
-| Optional tenant-domain storefront hosting | Tenant admin | Saa9vi | Recurring hosting plan |
-| Optional platform services | Tenant admin | Saa9vi | Agreed service fee |
-| Tenant-client course, service and product sales | Learner/customer | Tenant | Tenant's own pricing and gateway; 0% Saa9vi commission |
+| Tenant platform subscription | Tenant owner/admin | Saa9vi | Fixed monthly subscription for the selected platform plan; includes the tenant-level entitlement for the shared PILOS service |
+| Marketplace advertising | Tenant/approved advertiser | Saa9vi | Approved campaign or placement; CPC/CPM only after billable-event rules are accepted and implemented |
+| Optional tenant-domain storefront hosting | Tenant owner/admin | Saa9vi | Separate optional hosting service |
+| Optional platform services | Tenant owner/admin | Saa9vi | Separately agreed service fees |
+| Tenant-client course, service and product sales | Learner/customer | Tenant | Tenant's own pricing and payment account; Saa9vi commission is 0% |
 
-Tenant SaaS subscription, learner-to-tenant payment, advertising spend and BBB usage are separate commercial lifecycles and must not be mixed into one ledger or payment purpose.
+**PILOS subscription boundary:** the current commercial decision is a fixed monthly tenant subscription. Meeting count, meeting duration, participant count, attendee minutes and moderator count do not calculate the monthly subscription amount. Plan differences may control included capabilities or operational limits, but do not create attendee-hour or per-meeting charges.
 
-## Product and architecture guardrails
+Existing BBB capacity grants, usage ledgers and metered-usage records are historical/operational facts to be retained according to the migration and retention decisions. They are not inputs to new fixed monthly PILOS subscription invoices. This replaces the old usage-based BBB model as the current subscription basis; it does not authorise destructive removal of historical records.
 
-- **Channel = Tenant (INV-001):** tenant-owned products, carts, orders, payment methods and fulfilment are handled in the owning tenant Channel. Do not create tenant-owned marketplace orders in the default Channel.
-- **Zero commission:** Saa9vi does not deduct or withhold a share of tenant-client payments. A zero-value attribution record is analytics history, not a payable commission.
-- **Optional storefront:** custom-domain hosting is an optional Saa9vi service, not a requirement for marketplace listing, checkout or physical-product sales.
-- **Digital vs physical fulfilment:** learning access is provisioned through enrollment and time-bounded entitlements; physical goods use stock and shipping fulfilment.
-- **Separate subscriptions:** the tenant's subscription to Saa9vi (`OrganizationSubscription`) is not the learner's subscription to a tenant course or service.
-- **Trusted payment routing:** the server resolves the tenant and its payment configuration. A browser-provided channel or payee value is never authoritative.
+### 3.1 Payment flows
 
-## Where to find implementation detail
+**Flow A — tenant pays Saa9vi:** the tenant owner/admin pays Saa9vi for the tenant platform subscription and any separately offered Saa9vi services through Saa9vi's platform payment account. The recurring tenant subscription lifecycle is owned by Vendure.
 
-| Topic | Canonical document |
-|---|---|
-| Marketplace commerce and revenue decisions | [ADR-055](../adr/adr-055-marketplace-commerce-and-revenue-model.md) and [Marketplace Commerce Policy](marketplace-commerce-policy.md) |
-| Detailed marketplace commerce tasks | [MCR implementation worklist](../implementation/marketplace-commerce-revenue-worklist.md) |
-| Plugin ownership and responsibilities | [Plugin map](../architecture/plugin-map.md) |
-| Event-driven backend flows | [Runtime flow](../architecture/runtime-flow.md) |
-| Learning domain | [Learning architecture](../architecture/learning-domain.md) and [ADR-053](../adr/adr-053-learning-plugin-course-domain.md) |
-| Tenant hostname and storefront routing | [G1 hostname decision](../implementation/g1-hostname-contract-decision.md) and [integration gaps](../implementation/integration-gaps-worklist.md) |
-| Production release evidence | [Production readiness](../implementation/production-readiness.md) |
+**Flow B — customer pays the tenant:** the learner/customer pays the tenant through the tenant's own configured payment account, currently designed around per-tenant Razorpay. The tenant remains the payee and Saa9vi commission remains 0%. Flow B is separate from Flow A; account credentials, orders, payment records and webhook recovery must not cross the two flows.
+
+A tenant may also accept collections outside the integrated online gateway where the approved learner-commer​​ce policy supports it. Provider-verified collections and tenant-attested/offline collections must never be represented as the same kind of evidence.
+
+## 4. Product and service boundaries
+
+| Concern | Product/system authority | User-visible meaning |
+|---|---|---|
+| Tenant identity and scope | Vendure Channel | Each academy has its own workspace and business-data boundary |
+| Tenant subscription and Saa9vi billing | Vendure Subscription domain | One authoritative platform subscription and renewal journey per tenant |
+| Authentication | Keycloak for the shared OIDC path | A person authenticates; authentication alone does not grant tenant operational rights |
+| Academy admission and course enrollment | Vendure learning/admission domains | The academy makes explicit academic decisions |
+| PILOS moderator membership and operational roles | PILOS | Only authorised moderators may operate the tenant's live service |
+| Live rooms, meetings, attendance, recordings and meeting lifecycle | PILOS target architecture | One shared meeting operations service; BBB provides conferencing/media |
+| Tenant customer collection | Tenant's own payment account | The tenant receives its customers' payments |
+| Marketplace discovery and attribution | Saa9vi marketplace | Customers discover offerings; attribution does not change seller or payee |
+| Storefront presentation | Next.js storefront | Presents platform and tenant experiences; it is not the business or payment authority |
+
+The PILOS transition is staged. Until the replacement is operationally accepted, the existing Vendure BBB functionality must not be removed. The [roadmap](../implementation/roadmap.md) and [PILOS migration audit](../implementation/pr1-bbb-retirement-pilos-integration-audit.md) are the sources for migration status and gates.
+
+## 5. Binding product guardrails
+
+1. **Channel = Tenant (INV-001).** Do not create a second tenant identity or a redundant tenantId field.
+2. **Tenant isolation.** Tenant catalogue, learners, staff, carts, orders, payment configuration and business operations are scoped to the owning Channel.
+3. **Zero commission.** Saa9vi does not deduct or withhold a percentage from tenant-client sales.
+4. **Separate payment flows.** Flow A pays Saa9vi; Flow B pays the tenant. Platform credentials are never a fallback for tenant collections.
+5. **One tenant per order.** The initial marketplace contract does not put different tenants' products in one Vendure order.
+6. **Admission is not payment.** Enquiry, payment or active academy membership alone does not create course enrollment. The academy controls admission.
+7. **Separate commercial lifecycles.** Tenant-to-Saa9vi `OrganizationSubscription` is not a learner-to-tenant subscription.
+8. **Bounded digital access.** Verified collection or a permitted trial may create only the access period allowed by the relevant policy.
+9. **Live service is not the subscription meter.** Meeting activity does not determine the fixed monthly PILOS subscription price.
+10. **Optional storefront hosting.** A custom domain is not required for marketplace discovery or listing.
+11. **Physical and digital fulfilment differ.** Academic access rules do not govern physical delivery and returns.
+12. **Trusted server-side decisions.** Browser-supplied tenant, payee, credential, price or entitlement claims are not authoritative.
+
+## 6. Product narrative versus delivery status
+
+This document describes the intended product outcomes and boundaries. It is not an implementation checklist, release declaration or production-readiness report.
+
+- The [Platform Capability Map](platform-capability-map.md) identifies the capabilities that compose the product.
+- The [Product & Engineering Roadmap](../implementation/roadmap.md) describes strategic programme sequencing.
+- The [Integration Gaps Worklist](../implementation/integration-gaps-worklist.md) and [Marketplace Commerce & Revenue Worklist](../implementation/marketplace-commerce-revenue-worklist.md) hold detailed engineering work and acceptance criteria.
+- [Production Readiness](../implementation/production-readiness.md) is the release-evidence source of truth.
+- Product/architecture decisions remain governed by their ADRs, including [ADR-051](../adr/adr-051-seller-payment-model.md), [ADR-053](../adr/adr-053-learning-plugin-course-domain.md), [ADR-054](../adr/adr-054-per-tenant-razorpay-flow-b.md), [ADR-055](../adr/adr-055-marketplace-commerce-and-revenue-model.md), [ADR-056](../adr/adr-056-course-product-integration-contract.md) and [ADR-057](../adr/adr-057-pilos-keycloak-monthly-subscription-gating.md).
+
+When this story conflicts with an accepted ADR or invariant, the accepted ADR/invariant governs. Proposed ADRs and learner-commerce contracts remain proposals until their stated review gates are closed.
