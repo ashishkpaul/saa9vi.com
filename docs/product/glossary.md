@@ -46,8 +46,8 @@
 | **Stream 3** | Advertising — sponsored listings and marketplace banners. Opt-in, tenant-initiated via `AdWallet`. |
 | **INV-001** | Channel = Tenant. One identity system. |
 | **INV-002** | Every billing fact is an immutable ledger row. |
-| **INV-003** | One access-control system via Entitlement. |
-| **INV-004** | Webhooks are persisted before processing. |
+| **INV-003** | Vendure learner/content access is gated through Entitlement; PILOS operational access is separately gated by tenant entitlement plus moderator membership/role (INV-032). |
+| **INV-004** | External webhooks and outbound PILOS entitlement events are persisted before processing/delivery. |
 | **INV-008** | Business logic lives in Vendure. The storefront is a renderer. |
 | **INV-009** | Marketplace indices are read projections. |
 | **INV-012** | Capacity intelligence is advisory. Meetings are never blocked for capacity reasons. |
