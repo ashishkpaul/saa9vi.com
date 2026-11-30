@@ -1,78 +1,190 @@
-# What Next — Saa9vi
+# Saa9vi Master Delivery Plan — What Next
 
-**Updated:** 17 November 2026  
-**Repository baseline:** `main` at `e7d3bf3db0b855a6d56a6cc47de6f72ce148d9f0`
+**Updated:** 30 November 2026  
+**Repository baseline:** `main` at `4d5ae9ce28a28c6b27c1becf5628424339178466`  
+**Related roadmap:** [Product & Engineering Roadmap](implementation/roadmap.md)
 
-> **Purpose:** Give the team one current, ordered view of the next actions. This file summarizes priorities; detailed tasks and acceptance criteria remain in the canonical worklists linked below.
+> **Purpose:** Provide one current, prioritized entry point for the next delivery actions across Saa9vi. This document orders the work and identifies dependencies; it does not duplicate implementation checklists or release evidence.
 
-## 1. Current baseline
+## 1. How to use this plan
 
-| Area | Current state | Main outstanding work |
-|---|---|---|
-| Tenant identity and storefront reachability | Channel=Tenant is the platform boundary. Generated seller subdomains (`{tenantSlug}.saa9vi.com`) are retired. `tenantSlug` is an internal identity used by the central `/sellers/{tenantSlug}` route; seller-owned verified custom domains are optional. | Reconcile the remaining storefront route/onboarding and deployed proxy checks with the retired-subdomain decision. See integration worklist B-1, B-3 and B-5. |
-| Saa9vi tenant subscriptions | SubscriptionPlugin and tenant self-service plan-change/cancellation API foundations are present. | Live provider and production verification remain governed by `production-readiness.md`. |
-| BBB access and usage billing | Entitlement, capacity-grant and grant/metered usage foundations exist. | Refund/reversal semantics, usage reconciliation and production evidence remain separate release gates. |
-| Learning platform | LearningPlugin entities, Admin APIs and authenticated learner read APIs exist. | Learner invitation/self-enrollment, template CRUD and the complete learner/instructor storefront remain open. Learner-to-tenant recurring billing is a separate future lifecycle. |
-| Tenant-client payments (Flow B) | Tenant account configuration, G-1 `tenant-razorpay` PaymentMethodHandler and settlement, G-2 order/customer ownership, and G-3 tenant webhook controller/inbox/worker are present in source. User-reported focused regression evidence: 55/55 tests passed; build output showed no TypeScript diagnostics. | CLI-generated migration for `TenantPaymentWebhookEvent` and Channel join table; real Razorpay Test Mode checkout and signed webhook delivery/recovery verification remain open. |
-| Marketplace | Cross-tenant search, signed provenance and zero-commission ledger exist. The MCR-0.1/MCR-0.3/MCR-1.3 first backend session-checkout slice was merged to `main` in PR #19 (`5c225d0`); the repository-map typing and LearningPlugin test setup fixes were merged in PR #20 (`e7d3bf3`). | Focused checkout tests (18/18), codegen, TypeScript build and commission E2E (7/7) pass in the latest supplied run. Marketplace projection E2E still fails at tenant registration because the harness omits PaymentsPlugin's `ManageTenantPaymentAccount` permission registration; the current follow-up adds PaymentsPlugin and requires rerun. Full two-tenant Shop API E2E, storefront checkout integration and provider-level verification remain open. |
-| Advertising | AdWallet, AdSpendLedger, campaigns, sponsored ranking and banner-scope foundations exist. | Expand approved inventory, define billable impression/click events and complete measurement/reporting. |
-| Physical commerce | Tenant-channel commerce foundations can support seller-owned products. | Marketplace physical-listing readiness and full stock/shipping/returns/refund acceptance need implementation and verification. |
+There are four complementary planning sources:
 
-## 2. Next execution order
-
-### P0 — Complete tenant-client payment collection and release prerequisites
-
-1. **G-3 schema/release gate:** generate and verify the `TenantPaymentWebhookEvent` + Channel join-table migration using `npx vendure migrate --generate`, then apply it through the Vendure CLI in the target environment. Do not hand-write SQL or mark G-3 production-ready before provider-level verification.
-2. **Flow B provider evidence:** run Razorpay Test Mode checkout, real signed tenant webhook delivery, retry/replay and recovery tests after migration. G-1/G-2/G-3 source foundations and the reported focused tests do not replace these runtime checks.
-Do not treat provider-order creation, passing unit tests or source registration alone as production checkout evidence.
-
-### P0 — Marketplace tenant-channel checkout contract
-
-4. **MCR test-harness verification:** rerun `npm run build` and `npm run test:e2e:marketplace` after adding `PaymentsPlugin` to register `ManageTenantPaymentAccount` in the test VendureConfig. The latest supplied run recorded 18/18 focused service tests, successful `npm run codegen`, successful `npm run build`, and 7/7 commission E2E tests.
-5. **MCR two-tenant E2E and storefront integration:** verify target Channel switch, Customer association, cart separation, exact tenant PaymentMethod eligibility, order owner and zero-commission attribution. Then wire the Next.js flow to continue through tenant Shop API checkout. See [MCR-0.1 to MCR-0.3 and MCR-1.3](implementation/marketplace-commerce-revenue-worklist.md).
-
-### P0/P1 — Learner subscription and digital fulfilment
-
-5. Design learner-to-tenant recurring subscriptions separately from tenant-to-Saa9vi `OrganizationSubscription`.
-6. Define how verified payments and subscription periods activate `CourseEnrollment` and time-bounded digital/BBB entitlements, including renewal, grace, expiry, cancellation, refund and chargeback rules.
-7. Harden free-trial registration so it cannot report success if its bounded trial entitlement was not created. Keep trial no-payment/no-mandate by default; require an explicit learner choice to convert to a paid plan.
-8. Complete learner enrollment/invitation decisions and the Next.js learner/instructor experience. See [G-5](implementation/integration-gaps-worklist.md#G-5--complete-learningplugin-learnerinstructor-product-workflow) and [MCR Phase 2](implementation/marketplace-commerce-revenue-worklist.md).
-
-### P1 — Storefront reachability and physical fulfilment
-
-9. Reconcile tenant onboarding and storefront route implementation to the current contract: no generated seller subdomains; use the central seller route or a verified seller-owned custom domain. Verify proxy trust and channel isolation against the deployed configuration. See [integration Tracks A/B](implementation/integration-gaps-worklist.md) and [G1 hostname decision](implementation/g1-hostname-contract-decision.md).
-10. Allow a tenant to list a physical product on marketplace, tenant storefront, or both. Gate marketplace publication on tenant opt-in, payment readiness, inventory, shipping/delivery, tax and returns/refund information. Verify the full tenant-owned physical order lifecycle. See [MCR Phase 3](implementation/marketplace-commerce-revenue-worklist.md).
-
-### P1/P2 — Monetization and operational controls
-
-11. Expand homepage, collection/sub-collection, sponsored listing and product/course detail advertising inventory; define deduplicated, fraud-resistant impressions/clicks before usage-based ad billing.
-12. Package optional tenant-domain storefront hosting and BBB included/prepaid/metered capacity without coupling hosting eligibility to marketplace participation.
-13. Resolve the tenant role-repair operational-policy conflict through an approved Admin GraphQL path; do not run the current repository-write repair mode. See [G-4](implementation/integration-gaps-worklist.md#G-4--bring-tenant-role-permission-repair-into-the-graphql-mutation-policy).
-
-## 3. Production-readiness is a separate release gate
-
-The production-readiness record currently reports **NOT READY**. Implementation progress must not be used to infer release readiness.
-
-At the latest documented evidence baseline:
-- R2 recurring subscription work has code/test coverage and earlier runtime evidence, but post-refactor/live-provider closure remains open.
-- R3 one-time commerce has a code/test foundation; a real Razorpay Test Mode payment, provider webhook lifecycle and failure/refund evidence are not yet established in that record.
-- R4 BBB paid-access/usage has recorded end-to-end evidence from 25 September 2026, while refund/reversal and reconciliation remain outstanding.
-- Production safety items (including fail-fast PostgreSQL/Redis behavior, secrets, CORS/GraphiQL, asset storage, email mode, rate limiting and backup/restore) remain governed by their individual evidence states in `production-readiness.md`.
-
-Use [Production Readiness](implementation/production-readiness.md) as the sole release-evidence checklist. Re-check it against the current source and deployed environment before changing any status.
-
-## 4. Worklist ownership — avoid duplicate task tracking
-
-| Workstream | Canonical detail |
+| Source | Owns |
 |---|---|
-| Tenant routing, marketplace deep links, existing integration gaps, Flow B G-1/G-2/G-3, role repair and LearningPlugin API gaps | [Integration gaps worklist](implementation/integration-gaps-worklist.md) |
-| Marketplace commerce, learner subscription, digital/physical fulfilment and Saa9vi revenue work | [Marketplace Commerce & Revenue worklist](implementation/marketplace-commerce-revenue-worklist.md) |
-| Strategic programmes and phase sequencing | [Roadmap](implementation/roadmap.md) |
-| Release gates and operational verification | [Production readiness](implementation/production-readiness.md) |
-| Product actor journeys | [Platform story](product/platform-story.md) |
+| **This document — What Next** | Immediate priorities, cross-workstream order and the next dependency to close |
+| [Product & Engineering Roadmap](implementation/roadmap.md) | Strategic programmes, capability alignment and dependency sequence |
+| [Integration Gaps Worklist](implementation/integration-gaps-worklist.md) and [Marketplace Commerce & Revenue Worklist](implementation/marketplace-commerce-revenue-worklist.md) | Detailed implementation tasks, acceptance criteria and task-level status |
+| [Production Readiness](implementation/production-readiness.md) | Release gates and code/provider/runtime evidence |
 
-Completed work should be recorded in [release notes](implementation/release-notes.md) and its canonical worklist. Do not maintain separate copies of the same task status in this document.
+The [Platform Story](product/platform-story.md) describes actor journeys. The [Platform Capability Map](product/platform-capability-map.md) gives those outcomes stable `CAP-01`–`CAP-15` identifiers. The [Engineering Story Standard](implementation/engineering-story-standard.md) and [Engineering Story Template](implementation/engineering-story-template.md) provide the proposed engineering-story convention.
 
-## 5. Historical snapshots
+**Do not create a second status checklist.** Update a task only in its canonical worklist; update release evidence only in Production Readiness. This document may summarize a task's current state, but its linked worklist remains the detailed status owner.
 
-The long chronological execution notes previously contained in this file are preserved in [the 16 November 2026 What Next archive](implementation/archive/what-next-2026-11-16.md). That archive is historical evidence, not the current next-action list.
+**Story-ID rule:** Existing IDs such as `G-3`, `MCR-1.3` and `PR6-G` remain unchanged. No new `CAP-xx-Snn` or `PLAT-Snn` story IDs are allocated in PR13. Capability-story mapping is part of the later worklist decomposition, after the PR12 standard is adopted.
+
+## 2. Current baseline and known state
+
+This is a documentation baseline, not a fresh end-to-end code or runtime audit. Status statements below are deliberately limited to evidence described by the current `main` documentation and linked worklists.
+
+| Workstream | Current documented state | Open outcome |
+|---|---|---|
+| **Tenant identity and storefront reachability** | Channel = Tenant is binding. Generated `{tenantSlug}.saa9vi.com` seller subdomains are retired. The central `/sellers/{tenantSlug}` route and verified seller-owned custom domain are the intended destinations. | Complete B-1 reachability, B-3 two-tenant isolation E2E and B-5 deployed proxy trust verification. The B-5 worklist records a deployed-vhost configuration gap. |
+| **Tenant SaaS subscription and PILOS** | ADR-057 is accepted: Vendure owns the fixed monthly tenant subscription; Keycloak authenticates; PILOS owns meeting operations and enforces entitlement plus local membership/role. | The Vendure `PilosAccessSyncPlugin` implementation is described as local/feature-branch work and is not present in the current `main` source tree. PR6 merge/verification, PR6-G reliability and PILOS-side receiver/enforcement acceptance remain open. Do not retire BBB. |
+| **Tenant-client payment collection (Flow B)** | The integration worklist records G-1 and G-3 implementations on a PR branch, with local verification outstanding; G-2 is recorded as implemented with 10/10 focused tests reported by the user. | Complete the G-1 build/test verification; generate and inspect the G-3 ChannelAware webhook migration through Vendure CLI; run G-3 tests and real Razorpay Test Mode checkout, signed webhook, replay and recovery verification. Do not claim production readiness yet. |
+| **Marketplace tenant-channel checkout** | The first MCR-0.1/MCR-0.3/MCR-1.3 backend slice was merged in PRs #19 and #20. It prepares the owning tenant's cart; it is not the complete storefront checkout. | Complete the marketplace projection test rerun with `PaymentsPlugin`, full two-tenant Shop API E2E, and the storefront path through tenant payment and order confirmation. ADR-055 remains proposed in the reviewed baseline. |
+| **Learner admission and digital commerce** | LearningPlugin backend foundations exist. The learner-commerce contract and ADR-056 remain proposals in the reviewed documentation. | Accept the admission-first commercial/access contracts before adding entities, API fields or migrations. Complete learner enquiry, trainer-controlled admission, paid continuation, trial and digital fulfilment as separate outcomes. |
+| **Advertising** | AdWallet, AdSpendLedger, campaign, sponsored-ranking and banner-scope foundations are recorded. | Finalize eligible inventory and explicit, deduplicated, fraud-resistant impression/click semantics before usage-based ad charging. |
+| **Physical commerce** | Tenant-channel product and commerce foundations exist. | Define listing readiness and verify tenant-owned inventory, shipping, delivery, cancellation, returns and refunds. |
+| **Production readiness** | The Production Readiness document reports the platform as **NOT READY** and contains dated evidence from earlier baselines. | Re-run and refresh the relevant evidence against the current source and target deployment before making a release decision. |
+
+## 3. Prioritized delivery order
+
+The first three workstreams below can proceed in parallel where their contracts permit. Their integration and launch gates are linked; do not interpret the table as permission to enable checkout or remove BBB before the relevant evidence exists.
+
+### Priority 0 — Tenant trust boundary and reachability
+
+**Capability alignment:** CAP-01, CAP-03, CAP-09, CAP-10, CAP-14
+
+1. **B-1 — Tenant storefront reachability:** verify the central seller route for tenants without a custom domain and the verified custom-domain path for tenants that have one.
+2. **B-3 — Multi-tenant storefront isolation:** create at least two tenants through supported APIs and test seller identity, CMS, products, sessions, carts, checkout, orders, payment methods, entitlements and customer visibility.
+3. **B-5 — Production proxy trust:** correct and verify the deployed proxy/vhost so a client-supplied channel token cannot select another tenant. The worklist's live probe showed the reference trust boundary but also recorded a deployed-vhost gap.
+4. **A-1/A-2 — Marketplace destination and projection:** verify seller destinations and required projection/deep-link fields; reindex existing documents through the supported marketplace mechanism where needed.
+5. **A-3/A-4/A-5 — Attribution transport:** verify valid, tampered, expired and cross-channel marketplace references through to the tenant-owned order. Attribution must never select the payee or Channel.
+
+**Exit condition:** tenant identity is resolved server-side; seller routes work; cross-tenant access and channel-header spoofing are rejected; attribution is verified independently of payment ownership.
+
+Canonical detail: [Integration Gaps — Tracks A/B](implementation/integration-gaps-worklist.md).
+
+### Priority 0 — Flow B tenant-client payment collection
+
+**Capability alignment:** CAP-08, CAP-10, CAP-15
+
+1. **G-1 — Tenant Razorpay settlement:** execute the focused settlement tests and full backend build for the `tenant-razorpay` PaymentMethodHandler. Keep platform Flow A credentials and handler separate.
+2. **G-2 — Order/customer ownership:** retain the service-level authenticated customer and Channel ownership checks. Re-run the focused regression suite when the G-1/G-3 branch is integrated.
+3. **G-3 — Webhook and recovery:** generate the `TenantPaymentWebhookEvent` and Channel join-table migration using `npx vendure migrate --generate`; inspect and commit the generated result. Verify raw-body signature checking, persist-before-enqueue, deduplication, worker claim/lease, retry and manual-review paths.
+4. **Provider verification:** run a real Razorpay Test Mode tenant checkout and configure a signed `payment.captured` webhook. Verify valid, invalid, duplicate, delayed and replayed delivery, including database/queue failure and recovery.
+5. **Concurrency follow-up:** address and test the known concurrent first-use payment-ID reservation race. Do not describe sequential duplicate rejection as proof of atomic concurrent replay protection.
+
+**Exit condition:** the migration is applied through the approved Vendure CLI path in the target test environment; the supported Shop API lifecycle settles only the correct tenant order; signed provider events recover state idempotently; tenant isolation and recovery are demonstrated. Unit tests or provider-order creation alone are insufficient.
+
+Canonical detail: [Integration G-1/G-2/G-3](implementation/integration-gaps-worklist.md#track-g--current-code-audit-follow-ups-baseline-2026-11-16) and [ADR-054](adr/adr-054-per-tenant-razorpay-flow-b.md).
+
+### Priority 0 — Complete the first marketplace checkout journey
+
+**Capability alignment:** CAP-04, CAP-08, CAP-09, CAP-10
+
+1. Close the MCR-0.1/MCR-0.3 test-harness follow-up, including registering `PaymentsPlugin` so the test configuration includes `ManageTenantPaymentAccount`.
+2. Complete MCR-1.3's storefront sequence: resolve the tenant, use its Channel cart, continue through the normal Shop API payment lifecycle, and confirm the tenant-owned order.
+3. Run full two-tenant Shop API E2E for customer identity, cart separation, Channel switching, payment-method eligibility, order ownership and 0% commission attribution.
+4. Complete MCR-1.4 storefront parity after the core tenant-channel checkout is verified.
+5. Keep the first checkout scope at one tenant per cart/order. Cross-tenant parent checkout remains deferred.
+
+**Blocking dependencies:** Flow B G-1/G-2/G-3 and the relevant tenant trust/route checks above.
+
+**Exit condition:** a real end-to-end test purchase from the marketplace creates and settles the correct tenant-channel order through the tenant's payment account, with no commission and no cross-tenant data exposure.
+
+Canonical detail: [Marketplace Commerce & Revenue — MCR-0/MCR-1](implementation/marketplace-commerce-revenue-worklist.md).
+
+### Priority 0 — PILOS subscription gate and safe BBB migration (parallel platform lane)
+
+**Capability alignment:** CAP-03, CAP-06, CAP-07, CAP-15
+
+1. **PR6 — Vendure sender implementation:** reconcile the local/feature-branch `PilosAccessSyncPlugin` work with current `main`; do not claim it is merged while its plugin source is absent from the current tree.
+2. **PR6-G — Reliability:** correct retry selection, atomic claim/lease recovery, committed-state snapshots, complete lifecycle emission, Channel-wide monotonic versioning, read-only status and idempotent repair, truthful remote persistence confirmation, and the dashboard retry action.
+3. **PILOS-side acceptance:** in the separate Laravel repository, verify tenant mapping by Vendure Channel ID, persisted version, duplicate idempotency, stale-version rejection, finite expiry, fail-closed behavior, and backend enforcement of tenant entitlement plus moderator membership/role.
+4. **PR7 — BBB operational retirement:** only after PR6/PR6-G and PILOS-side acceptance. Preserve historical BBB records and any shared entities still needed by the platform.
+5. **PR8/PR9 — Migration and end-to-end acceptance:** inspect and apply only approved Vendure CLI migrations; verify tenant onboarding, subscription activation/renewal, suspension, expiry, owner renewal access, moderator denial, recovery and live meeting operations.
+
+**Exit condition for BBB retirement:** PILOS has demonstrated the accepted entitlement and authorization contract in its backend and runtime. A Vendure sender HTTP success or local outbox status is not, by itself, evidence that PILOS persisted the entitlement.
+
+Canonical detail: [ADR-057](adr/adr-057-pilos-keycloak-monthly-subscription-gating.md), [PILOS/BBB migration audit](implementation/pr1-bbb-retirement-pilos-integration-audit.md), [Roadmap — PILOS sequence](implementation/roadmap.md#pilos-migration-sequence).
+
+### Priority 1 — Learner admission, paid continuation and digital fulfilment
+
+**Capability alignment:** CAP-04, CAP-05, CAP-06, CAP-08, CAP-11
+
+1. Accept or revise the learner admission and commerce decisions in the [Learner Commerce Domain Contract](architecture/learner-commerce-domain-contract.md) and proposed [ADR-056](adr/adr-056-course-product-integration-contract.md).
+2. Resolve open course/product, variant/fulfilment, digital shipping, paid-continuation eligibility and refund/manual-resolution decisions before implementation.
+3. Implement enquiry and tenant notification without creating enrollment or access.
+4. Implement trainer/admin-controlled invitation and zero-cost admission separately from paid continuation.
+5. Design and implement learner-to-tenant recurring/fixed-term commercial lifecycle separately from tenant-to-Saa9vi `OrganizationSubscription`.
+6. Complete bounded trial and digital fulfilment only after their entitlement and retry/reconciliation contracts are accepted.
+
+**Hard rule:** do not add learner-commerce entities, GraphQL fields or migrations merely because a proposal describes them. The worklist explicitly requires policy acceptance first.
+
+Canonical detail: [MCR Phase 2](implementation/marketplace-commerce-revenue-worklist.md#phase-2--learner-subscriptions-and-digital-fulfilment), [ADR-053](adr/adr-053-learning-plugin-course-domain.md), [ADR-056](adr/adr-056-course-product-integration-contract.md), and the [Learner Commerce Domain Contract](architecture/learner-commerce-domain-contract.md).
+
+### Priority 1 — Physical commerce and fulfilment
+
+**Capability alignment:** CAP-04, CAP-08, CAP-09, CAP-10, CAP-12
+
+1. Complete MCR-0.2's product, billing and fulfilment taxonomy before introducing new mapping/schema.
+2. Define tenant opt-in and marketplace listing readiness for product publication, payment readiness, inventory, shipping/delivery, tax and returns/refunds.
+3. Verify tenant-owned stock allocation, picking, packing, dispatch, delivery, cancellation, returns and refunds.
+4. Preserve one tenant per initial cart/order and keep physical fulfilment separate from digital entitlement expiry.
+
+**Dependencies:** tenant payment and marketplace checkout foundations, accepted product taxonomy and fulfilment contracts.
+
+Canonical detail: [MCR Phase 3](implementation/marketplace-commerce-revenue-worklist.md#phase-3--physical-listing-and-fulfilment).
+
+### Priority 1/2 — Advertising and sponsored visibility
+
+**Capability alignment:** CAP-13, CAP-15
+
+1. Finalize approved placement inventory and campaign rules.
+2. Define impression visibility, deduplication, bot filtering and click validation before usage-based charging.
+3. Reconcile event charges to AdWallet and immutable AdSpendLedger.
+4. Build advertiser setup, moderation and reporting after measurement semantics are dependable.
+
+**Dependency:** no CPC/CPM charging until billable-event semantics are explicit and auditable.
+
+Canonical detail: [MCR Phase 4](implementation/marketplace-commerce-revenue-worklist.md#phase-4--marketplace-advertising) and [Phase 3 audit](implementation/phase3-audit.md).
+
+### Priority 2 — Optional hosting and other platform services
+
+**Capability alignment:** CAP-07, CAP-14, CAP-15
+
+Package custom-domain hosting, branding, support, capacity/limits and other optional Saa9vi services independently. Marketplace listing and sales must not require paid custom-domain hosting.
+
+**Billing correction:** ADR-057 supersedes the previous grant-minute/attendee-hour model as the current PILOS subscription billing basis. Do not implement the old MCR-5.2 usage-based BBB subscription packaging as written. Historical usage records remain retained; plan limits/capabilities may be defined separately from meeting-based invoice calculations. The detailed MCR worklist requires a later consistency update.
+
+Canonical detail: [MCR Phase 5](implementation/marketplace-commerce-revenue-worklist.md#phase-5--saa9vi-platform-monetization), [ADR-043](architecture/adr-043-tenant-storefront-theming-is-tenant-data.md), and [ADR-057](adr/adr-057-pilos-keycloak-monthly-subscription-gating.md).
+
+## 4. Cross-workstream dependency map
+
+| Prerequisite | Enables | Must not be bypassed |
+|---|---|---|
+| B-1/B-3/B-5 tenant reachability and trust | Public tenant pages, marketplace routing and safe tenant-channel checkout | No client-selected Channel; no retired generated seller subdomains |
+| G-1/G-2/G-3 plus migration and provider evidence | Tenant-client online payment and marketplace checkout completion | No production enablement from provider-order creation or unit tests alone |
+| MCR-0.2 accepted product/fulfilment taxonomy | General course, digital and physical product purchase/fulfilment | No speculative mapping entities or schema |
+| PR6 + PR6-G + PILOS receiver acceptance | Safe PR7 BBB operational retirement | Keep BBB operational code active until acceptance |
+| Learner admission and access decisions accepted | MCR-2.1/MCR-2.2/MCR-2.4 implementation | Payment must not create initial academic admission |
+| Approved inventory and billable event semantics | Usage-based advertising charges | An API/search result is not a billable impression |
+| Domain verification/hosting policy | Optional tenant-domain hosting | Hosting eligibility must not gate marketplace listing |
+
+## 5. Release gates and completion discipline
+
+- [Production Readiness](implementation/production-readiness.md) remains the sole release-evidence checklist. This master plan does not replace it.
+- Keep R2 recurring tenant subscription, R3 one-time commerce and R4 BBB paid-access/usage evidence independently attributable.
+- Recheck every historical verification claim against the exact current source baseline and intended runtime before changing a release status.
+- Use the evidence labels in Production Readiness: `CODE VERIFIED`, `DOCUMENTATION VERIFIED`, `PROVIDER CONTRACT VERIFIED`, `RUNTIME VERIFIED`, `NOT VERIFIED`, `BLOCKED` and `CODE/DOC DRIFT`.
+- Keep the application-data mutation policy: use approved Vendure Admin/Shop GraphQL/API paths; no direct SQL DML for business data.
+- Use `npx vendure migrate` for schema changes. Generate, inspect, commit and apply migrations through the approved CLI process.
+- Keep Flow A (tenant → Saa9vi) separate from Flow B (customer → tenant); Saa9vi's tenant-client commission remains 0%.
+- Preserve immutable billing facts and historical BBB records. Do not remove BBB tables/entities without an accepted retention and migration plan.
+
+## 6. Canonical worklist ownership
+
+| Work | Detailed source |
+|---|---|
+| Tenant reachability, storefront isolation, proxy trust, marketplace routing/attribution, Flow B G-1/G-2/G-3, role repair, LearningPlugin API gaps | [Integration Gaps Worklist](implementation/integration-gaps-worklist.md) |
+| Product taxonomy, marketplace checkout, learner commerce, digital/physical fulfilment, advertising, optional monetization and E2E commerce matrix | [Marketplace Commerce & Revenue Worklist](implementation/marketplace-commerce-revenue-worklist.md) |
+| PILOS sender, external receiver, reliability gates and BBB retirement dependency inventory | [PILOS/BBB Migration Audit](implementation/pr1-bbb-retirement-pilos-integration-audit.md) and [ADR-057](adr/adr-057-pilos-keycloak-monthly-subscription-gating.md) |
+| Strategic programmes and cross-programme dependencies | [Roadmap](implementation/roadmap.md) |
+| Release and runtime evidence | [Production Readiness](implementation/production-readiness.md) |
+| Completed work summaries | [Release Notes](implementation/release-notes.md) |
+
+## 7. Historical records
+
+The long chronological execution notes previously kept in this file are preserved in [the 16 November 2026 What Next archive](implementation/archive/what-next-2026-11-16.md). That archive and older roadmap snapshots are historical evidence, not the current delivery order.
