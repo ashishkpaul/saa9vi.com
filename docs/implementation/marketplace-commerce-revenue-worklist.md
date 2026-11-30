@@ -230,7 +230,7 @@ Commerce-programme outcome:
 - [ ] Define paid-continuation eligibility and grant convergence separately; verified or authorized manual collection may extend a commercial period but is not a prerequisite for initial admission. (CAP-11-S01)
 - [ ] Define paid-period boundaries and past_due, grace, cancellation-at-period-end, immediate cancellation, refund/chargeback semantics. (CAP-11-S01)
 - [ ] Extend entitlement on confirmed renewal; never issue indefinite access from a single payment. (CAP-11-S01)
-- [ ] Acceptance: interest notification is tenant-scoped and retryable/idempotent; no enrollment/access is granted before trainer disposition; zero-cost admitted learners receive only tenant-approved initial access; paid continuation requires the corresponding verified or authorized manual collection fact; only relevant tenant resources extend and expiry revokes at policy boundary.
+- [ ] Parent acceptance: interest notification is tenant-scoped and retryable/idempotent; no enrollment/access is granted before trainer disposition; zero-cost admitted learners receive only tenant-approved initial access; paid continuation requires the corresponding verified or authorized manual collection fact; only relevant tenant resources extend and expiry revokes at policy boundary. The parent acceptance passes only when both CAP-05-S01 and CAP-11-S01 are verified.
 
 ### MCR-2.3 — Free trial and sample access (P1)
 - [ ] Preserve trial as no-payment/no-mandate by default.
