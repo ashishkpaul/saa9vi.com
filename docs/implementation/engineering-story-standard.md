@@ -1,7 +1,7 @@
 # Engineering Story Standard
 
 **Updated:** 30 November 2026  
-**Status:** Proposed for adoption (PR12)  
+**Status:** ACCEPTED (adopted in PR14)  
 **Applies to:** New and materially revised engineering stories in the Saa9vi repository  
 **Template:** [Engineering Story Template](engineering-story-template.md)  
 **Product taxonomy:** [Platform Capability Map](../product/platform-capability-map.md)
@@ -290,7 +290,7 @@ All stories must preserve the repository's operating constraints and applicable 
 
 ## 12. Relationship to existing worklists
 
-This standard is prospective. PR12 does not rename or duplicate all existing tasks.
+This standard is adopted prospectively. Adoption does not rename or duplicate existing tasks, programme references or historical work.
 
 When an existing worklist is decomposed:
 1. Keep the current programme/worklist identifier in place for traceability.
