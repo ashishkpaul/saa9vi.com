@@ -48,6 +48,8 @@
 
 ### MCR-1.1 — Complete tenant one-time payment settlement (Flow B) (P0)
 
+**Engineering-story mapping:** [CAP-08-S01 — tenant settlement](integration-gaps-worklist.md#G-1--complete-tenant-razorpay-flow-b-settlement) and [CAP-08-S02 — order/customer ownership](integration-gaps-worklist.md#G-2--prove-or-enforce-tenant-checkout-order-ownership). The Integration Gaps Worklist owns their detailed criteria and status; do not duplicate them here.
+
 **Canonical source-level implementation tasks:** [Integration G-1 — tenant Razorpay settlement](integration-gaps-worklist.md#G-1--complete-tenant-razorpay-flow-b-settlement) and [G-2 — order-customer ownership](integration-gaps-worklist.md#G-2--prove-or-enforce-tenant-checkout-order-ownership). Keep detailed handler/security acceptance criteria in those tasks; do not maintain a second checklist here.
 
 Commerce-programme outcome:
