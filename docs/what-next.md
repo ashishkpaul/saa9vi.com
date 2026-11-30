@@ -1,7 +1,7 @@
 # Saa9vi Master Delivery Plan — What Next
 
 **Updated:** 30 November 2026  
-**Repository baseline:** `main` at `4d5ae9ce28a28c6b27c1becf5628424339178466`  
+**Repository baseline:** `main` at `5d1968f7c80e914036033507d1595fc2fe823a34`  
 **Related roadmap:** [Product & Engineering Roadmap](implementation/roadmap.md)
 
 > **Purpose:** Provide one current, prioritized entry point for the next delivery actions across Saa9vi. This document orders the work and identifies dependencies; it does not duplicate implementation checklists or release evidence.
@@ -17,11 +17,11 @@ There are four complementary planning sources:
 | [Integration Gaps Worklist](implementation/integration-gaps-worklist.md) and [Marketplace Commerce & Revenue Worklist](implementation/marketplace-commerce-revenue-worklist.md) | Detailed implementation tasks, acceptance criteria and task-level status |
 | [Production Readiness](implementation/production-readiness.md) | Release gates and code/provider/runtime evidence |
 
-The [Platform Story](product/platform-story.md) describes actor journeys. The [Platform Capability Map](product/platform-capability-map.md) gives those outcomes stable `CAP-01`–`CAP-15` identifiers. The [Engineering Story Standard](implementation/engineering-story-standard.md) and [Engineering Story Template](implementation/engineering-story-template.md) provide the proposed engineering-story convention.
+The [Platform Story](product/platform-story.md) describes actor journeys. The [Platform Capability Map](product/platform-capability-map.md) gives those outcomes stable `CAP-01`–`CAP-15` identifiers. The [Engineering Story Standard](implementation/engineering-story-standard.md) and [Engineering Story Template](implementation/engineering-story-template.md) provide the accepted engineering-story convention.
 
 **Do not create a second status checklist.** Update a task only in its canonical worklist; update release evidence only in Production Readiness. This document may summarize a task's current state, but its linked worklist remains the detailed status owner.
 
-**Story-ID rule:** Existing IDs such as `G-3`, `MCR-1.3` and `PR6-G` remain unchanged. No new `CAP-xx-Snn` or `PLAT-Snn` story IDs are allocated in PR13. Capability-story mapping is part of the later worklist decomposition, after the PR12 standard is adopted.
+**Story-ID rule:** Existing IDs such as `G-3`, `MCR-1.3` and `PR6-G` remain unchanged. PR13 allocated no new `CAP-xx-Snn` or `PLAT-Snn` IDs. PR14 adopts the engineering-story standard; subsequent decomposition PRs may add capability-linked IDs beside existing references in their canonical worklists. Allocate each ID only when its story is accepted into that worklist.
 
 ## 2. Current baseline and known state
 
