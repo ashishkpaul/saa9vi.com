@@ -573,6 +573,30 @@ Cancellation is exposed symmetrically through `cancelMySubscription(atPeriodEnd)
 
 ### G-1 — Complete tenant Razorpay Flow B settlement
 
+**Engineering story:** `CAP-08-S01`
+
+| Field | Value |
+|---|---|
+| Primary capability | CAP-08 — Tenant-client payment collection |
+| Related capabilities | CAP-10 |
+| Actor / beneficiary | Tenant customer and tenant administrator |
+| Priority / status | P0 / IN_PROGRESS |
+| Owner | Unassigned |
+| Updated | 2026-11-30 |
+| Source baseline | Documentation: `main@fd83295c5d41c858ae8287074a43a2631c2ddb80`; branch/source verification limits are stated below. |
+| Binding decisions | ADR-051 ACCEPTED; ADR-054 ACCEPTED; INV-001; INV-002 |
+| Dependencies | BLOCKING for complete Flow B acceptance: CAP-08-S02 order ownership and CAP-08-S03 webhook recovery |
+
+**Outcome:** As a tenant customer, I want my payment verified and settled through the owning tenant's Razorpay account, so that the correct tenant order is paid without routing funds through Saa9vi.
+
+**Acceptance criteria**
+- **AC-01:** Given an authenticated customer and an order owned by the active Channel, when `tenant-razorpay` processes payment, then it uses only that Channel's enabled credentials and re-fetches/verifies provider IDs, receipt/notes, order association, amount and currency before settlement.
+- **AC-02:** Given Flow A `platform-service`, an inactive/disabled account, invalid signature or mismatched provider facts, when tenant settlement is attempted, then it rejects and does not report `Settled`.
+- **AC-03:** Given an authorised payment, when pre-capture bindings pass, then Razorpay capture is confirmed before Vendure settlement. Previously recorded transaction IDs are rejected; the documented concurrent first-use reservation race remains unresolved.
+
+**Verification:** Run `tenant-razorpay-settlement.spec.ts`, full backend build and Shop API checks; execute Razorpay Test Mode checkout. Tests were added but not run by the PR author. Concurrent first-use race and live provider verification are NOT VERIFIED.
+
+
 **Priority:** P0 — **Status:** IMPLEMENTED ON THIS PR BRANCH; local test/build verification pending
 
 The branch adds and registers a dedicated Vendure `PaymentMethodHandler` with code `tenant-razorpay`. Flow B settlement is invoked through Vendure's normal Shop API `addPaymentToOrder` lifecycle; the handler returns `Settled` only after tenant-specific verification and any required capture have succeeded.
@@ -600,6 +624,30 @@ Implemented in this slice:
 
 ### G-2 — Prove or enforce tenant checkout order ownership
 
+**Engineering story:** `CAP-08-S02`
+
+| Field | Value |
+|---|---|
+| Primary capability | CAP-08 — Tenant-client payment collection |
+| Related capabilities | CAP-10 |
+| Actor / beneficiary | Tenant customer and tenant administrator |
+| Priority / status | P0 / CODE_COMPLETE |
+| Owner | Unassigned |
+| Updated | 2026-11-30 |
+| Source baseline | Documentation: `main@fd83295c5d41c858ae8287074a43a2631c2ddb80`; branch/source verification limits are stated below. |
+| Binding decisions | ADR-051 ACCEPTED; ADR-054 ACCEPTED; INV-001 |
+| Dependencies | BLOCKING for complete Flow B and marketplace checkout acceptance: settlement and recovery must preserve the same ownership boundary |
+
+**Outcome:** As a tenant customer, I want checkout to accept only my own order in the tenant Channel I am using, so that another customer's or tenant's order cannot be paid with my identity or tenant credentials.
+
+**Acceptance criteria**
+- **AC-01:** Given an explicit order ID, when the service reloads it, then it verifies active Channel and `order.customer.user.id === ctx.activeUserId`; foreign/unowned orders return the same not-found result.
+- **AC-02:** Given no explicit order ID, when the active order is resolved, then it uses the authenticated user's active order and verifies Channel/customer ownership rather than selecting an arbitrary order by state.
+- **AC-03:** Given authentication, Channel or customer ownership fails, when checkout is attempted, then tenant credential lookup/decryption and external Razorpay order creation do not occur.
+
+**Verification:** The named ownership regression suite is reported by the user as 10/10 passing. Full backend build and end-to-end Shop API coverage remain NOT VERIFIED.
+
+
 **Priority:** P0 — **Status:** IMPLEMENTED; focused regression suite passed locally (10/10 tests, user-reported)
 
 The tenant checkout service now enforces ownership itself rather than relying on `@Allow(Permission.Owner)` to resource-bind a custom resolver argument:
@@ -617,6 +665,31 @@ Regression coverage added in `src/plugins/payments/__tests__/tenant-razorpay-ord
 **Verification boundary:** the user ran `npx vitest run --config vitest.config.mts src/plugins/payments/__tests__/tenant-razorpay-order-ownership.spec.ts` and reported 10/10 tests passing. The full backend TypeScript build has not yet been confirmed.
 
 ### G-3 — Implement tenant Flow B webhook/recovery lifecycle
+
+**Engineering story:** `CAP-08-S03`
+
+| Field | Value |
+|---|---|
+| Primary capability | CAP-08 — Tenant-client payment collection |
+| Related capabilities | CAP-10, CAP-15 |
+| Actor / beneficiary | Tenant administrator and Saa9vi payment operator |
+| Priority / status | P0 / IN_PROGRESS |
+| Owner | Unassigned |
+| Updated | 2026-11-30 |
+| Source baseline | Documentation: `main@fd83295c5d41c858ae8287074a43a2631c2ddb80`; branch/source verification limits are stated below. |
+| Binding decisions | ADR-051 ACCEPTED; ADR-054 ACCEPTED; INV-001; INV-002; INV-004 |
+| Dependencies | BLOCKING: CAP-08-S01 settlement and CAP-08-S02 order ownership; ChannelAware entity/join-table migration generated and inspected through Vendure CLI |
+
+**Outcome:** As a tenant administrator, I want valid Razorpay events durably recorded and safely reconciled, so that delayed callbacks or worker failures cannot lose a captured payment or settle another tenant's order.
+
+**Acceptance criteria**
+- **AC-01:** Given a webhook request, when received, then HMAC is checked over exact raw-body bytes before parsing; the Channel token is routing only; an immutable Channel-scoped receipt is persisted before enqueue.
+- **AC-02:** Given duplicate events, queue failures or worker crashes, when delivery retries, then per-Channel deduplication, pending-event re-enqueue and recoverable processing leases prevent stranded or double-claimed inbox events.
+- **AC-03:** Given a captured event, when reconciled, then the worker re-fetches provider truth using that tenant's credentials and verifies provider IDs, order association, amount, currency and captured status before settlement through the tenant handler.
+- **AC-04:** Given a captured payment that cannot safely match the expected tenant order, when reconciliation fails, then it is surfaced for manual review and never settled against another tenant. Inbox deduplication does not resolve the concurrent first-use Payment ID reservation race.
+
+**Verification:** Generate/inspect the ChannelAware migration using `npx vendure migrate --generate`; run backend/dashboard builds and controller/queue/settlement suites; test signed HTTP delivery, invalid signatures, duplicates, replay, retries, crash recovery and tenant isolation. These remain NOT VERIFIED.
+
 
 **Priority:** P0 — **Status:** IMPLEMENTED ON THIS PR BRANCH; CLI migration generation and local verification pending
 
