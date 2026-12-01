@@ -1,9 +1,12 @@
-# PR 1 — BBB Retirement & PILOS Integration Dependency Audit
+# Historical PR 1 — BBB Retirement & PILOS Integration Dependency Audit
 
-**Status:** PROPOSED (baseline only — no source deletion, no migration, no placeholder plugin)
-**Original audit baseline:** the initial PR1 assessment was performed before PR6 implementation. This document retains that historical dependency inventory; the dated update in §11 records subsequent implementation and remaining gaps.
-**Related ADR:** `docs/adr/adr-057-pilos-keycloak-monthly-subscription-gating.md` — now present on `main` and indexed in `docs/adr/platform-adr.md` (§6 BB-006, Decision Log DL-032)
-**Goal:** Establish a safe, complete inventory of every dependency on `BigBlueButtonPlugin` before any retirement work. **No plugin source, API, job, migration, or table is removed in PR 1.** PR 1 is documentation, audit, ADR alignment, and dependency inventory only.
+> **SUPERSEDED — HISTORICAL AUDIT ONLY (1 December 2026).** ADR-058 reverses the production retirement direction recorded by this audit: `BigBlueButtonPlugin` remains the production classroom system of record, and PILOS/Keycloak are not required production dependencies. The inventory, findings, PR6/PR7 sequence and proposed ownership mappings below preserve the evidence from the earlier PILOS migration assessment. They are not current implementation instructions and must not be used to retire or replace the Vendure BBB plugin. Use [ADR-058](../adr/adr-058-vendure-native-live-classrooms.md) and the [Vendure-native Live Classrooms specification](saa9vi-live-classrooms-specification.md) for current decisions and execution order.
+
+**Historical status at original baseline:** PROPOSED (documentation/audit only — no source deletion, no migration, no placeholder plugin)
+**Original audit baseline:** The initial PR1 assessment was performed before PR6 implementation. This document retains that historical dependency inventory and dated updates for traceability.
+**Historical related ADR:** [ADR-057 — Keycloak SSO and Vendure-Owned Monthly Subscription Gate for PILOS](../adr/adr-057-pilos-keycloak-monthly-subscription-gating.md), now superseded by ADR-058.
+**Current authority:** [ADR-058](../adr/adr-058-vendure-native-live-classrooms.md) and [Live Classrooms specification](saa9vi-live-classrooms-specification.md).
+**Historical goal:** Inventory dependencies on `BigBlueButtonPlugin` in case a future, separately accepted architecture requires migration. ADR-058 does not authorize this plugin's retirement.
 
 ---
 
