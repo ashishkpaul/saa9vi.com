@@ -2,6 +2,8 @@
 
 > **Purpose:** Document every event-driven flow across the platform. Shows service interactions, events, queues, and listeners.
 
+> **Current-code note (ADR-058):** This file describes the currently implemented runtime, including legacy grant/daily-allowance and metered-usage paths that still exist in the codebase. It is not the target commercial billing policy. The target is Vendure-native live classrooms with a fixed monthly tenant subscription; new paid-room/meeting gates, the existing-tenant cutover and retirement of usage-billing paths are implementation work tracked in [ADR-058](../adr/adr-058-vendure-native-live-classrooms.md) and the [Live Classrooms specification](../implementation/saa9vi-live-classrooms-specification.md). Do not infer that these target gates are already implemented from this current-flow inventory.
+
 ---
 
 ## Tenant Registration
