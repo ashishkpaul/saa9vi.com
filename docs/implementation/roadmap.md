@@ -119,7 +119,7 @@ The prior MCR-5.2 proposal for grant-based/prepaid/metered BBB usage packaging i
 - R2 recurring tenant subscription, R3 one-time commerce and R4 BBB access/usage evidence must remain independently attributable.
 - Do not combine local/feature-branch reports with current-main source verification.
 - Do not enable tenant-client checkout without provider and webhook recovery evidence.
-- Keep BigBlueButtonPlugin as the production classroom runtime under ADR-058; do not plan its retirement as part of PILOS migration.
+- Keep BigBlueButtonPlugin as the production classroom runtime under ADR-058; no plugin retirement is planned.
 - Keep cross-tenant marketplace parent checkout deferred until separate orders, payment attempts, refunds and fulfilment orchestration are designed.
 - Preserve zero-commission tenant-client commerce.
 - Preserve immutable billing facts and historical BBB records; no destructive cleanup is authorised by this roadmap.
