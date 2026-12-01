@@ -1,10 +1,13 @@
 # ADR-057 — Keycloak SSO and Vendure-Owned Monthly Subscription Gate for PILOS
 
-**Status:** ACCEPTED
+**Status:** SUPERSEDED by ADR-058 (1 December 2026)
 **Date:** 26 November 2026
 **Deciders:** Saa9vi platform architecture
 **Supersedes:** ADR-047's grant / attendee-hour billing model as the current commercial billing basis. Historical records are retained; this ADR does not authorise destructive cleanup.
 **Related:** ADR-001, ADR-039, ADR-041, ADR-047, ADR-051, INV-001, INV-004, INV-032
+
+
+> **Supersession note (1 December 2026):** ADR-058 replaces this ADR's production system-of-record, Keycloak identity, PILOS entitlement synchronization, PILOS operations and migration decisions. The fixed monthly tenant subscription basis and preservation of historical usage/billing records are retained by ADR-058. This file remains as the historical decision record; do not use its superseded D1–D3 or D5–D8 as current implementation direction.
 
 ## Context
 

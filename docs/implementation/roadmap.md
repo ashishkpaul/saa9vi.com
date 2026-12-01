@@ -22,7 +22,7 @@ The capability IDs below refer to the product outcomes in [Platform Capability M
 | Programme | Capability alignment | Target outcome | Current documented state | Canonical execution source |
 |---|---|---|---|---|
 | **1. Tenant foundation and reachability** | CAP-01, CAP-02, CAP-03, CAP-14 | A tenant can register, configure its academy and be reached through the central seller route or its verified custom domain. | Channel=Tenant and custom-domain mapping foundations exist. Generated seller subdomains are retired. Central route, tenant isolation E2E and deployed proxy trust acceptance remain open (B-1, B-3, B-5). | [Integration gaps — Tracks A/B](integration-gaps-worklist.md), [G1 hostname decision](g1-hostname-contract-decision.md) |
-| **2. Tenant subscription and PILOS operations** | CAP-03, CAP-06, CAP-07, CAP-15 | Tenants pay a fixed monthly Saa9vi subscription; authorised moderators use the shared PILOS service while tenant entitlement is active. PILOS owns rooms, meetings, attendance and recordings. | ADR-057 is accepted. Vendure subscription foundations exist. The Vendure `PilosAccessSyncPlugin` implementation is described as local/feature-branch work and is absent from the current `main` source tree. PR6/PR6-G, PILOS-side receiver/enforcement and release evidence remain open. BBB retirement is gated on acceptance. | [ADR-057](../adr/adr-057-pilos-keycloak-monthly-subscription-gating.md), [PILOS/BBB audit](pr1-bbb-retirement-pilos-integration-audit.md), [Production readiness](production-readiness.md) |
+| **2. Vendure-native live classrooms and tenant subscription** | CAP-03, CAP-06, CAP-07, CAP-15 | Tenants pay a fixed monthly Saa9vi subscription; authorised trainers operate rooms and meetings through the existing Vendure BigBlueButtonPlugin and external BBB servers. | ADR-058 is accepted as the target architecture. Existing SubscriptionPlugin and BigBlueButtonPlugin foundations are retained and extended. Paid-room governance, the commercial cutover from legacy metering, lifecycle hardening and Dashboard acceptance remain implementation work. | [ADR-058](../adr/adr-058-vendure-native-live-classrooms.md), [Live Classrooms specification](saa9vi-live-classrooms-specification.md), [Production readiness](production-readiness.md) |
 | **3. Learning and digital delivery** | CAP-04, CAP-05, CAP-06, CAP-11 | Tenants manage courses; learners enquire, receive tenant-controlled admission, attend teaching and obtain permitted bounded digital access. | LearningPlugin domain/API foundations exist. Learner invitation and full instructor/learner storefront workflows remain open. Learner commerce and course/product integration are design proposals; no new schema/API work should begin before the required decisions are accepted. | [ADR-053](../adr/adr-053-learning-plugin-course-domain.md), [ADR-056](../adr/adr-056-course-product-integration-contract.md), [Learning domain](../architecture/learning-domain.md), [Learner commerce contract](../architecture/learner-commerce-domain-contract.md), [MCR Phase 2](marketplace-commerce-revenue-worklist.md) |
 | **4. Zero-commission marketplace commerce** | CAP-08, CAP-09, CAP-10 | Customers discover tenant offerings and check out while orders and payments remain in the owning tenant Channel. | Cross-tenant search, attribution and zero-commission ledger foundations exist. The MCR-1.3 backend session-checkout preparation slice is merged; storefront checkout, full two-tenant E2E and Flow B provider/webhook evidence remain open. ADR-055 remains proposed in the reviewed baseline. | [ADR-055](../adr/adr-055-marketplace-commerce-and-revenue-model.md), [MCR worklist](marketplace-commerce-revenue-worklist.md), [Integration G-1/G-2/G-3](integration-gaps-worklist.md#track-g--current-code-audit-follow-ups-baseline-2026-11-16) |
 | **5. Marketplace advertising** | CAP-13, CAP-15 | Tenants/approved advertisers buy approved marketplace visibility with auditable spend and reporting. | AdWallet, AdSpendLedger, campaign spend, banner scope, sponsored ranking and Admin/dashboard foundations are recorded. Placement inventory, billable event semantics and reporting remain open. | [Phase 3 audit](phase3-audit.md), [MCR Phase 4](marketplace-commerce-revenue-worklist.md#phase-4--marketplace-advertising) |
@@ -61,15 +61,16 @@ Before promoting any work to release-ready:
 
 **Unlocks:** tenant-client online payment and the first complete marketplace checkout journey.
 
-### Workstream C — Vendure subscription gate and PILOS migration
+### Workstream C — Vendure-native live classrooms and fixed-fee subscription
 
-1. PR6: reconcile and verify the Vendure sender/outbox implementation; it is not considered merged while the plugin is absent from `main`.
-2. PR6-G: resolve retry, recoverable lease, committed-state snapshot, lifecycle coverage, tenant-wide monotonic version, read-only reconciliation, idempotent repair and truthful remote-acknowledgement gaps.
-3. PILOS-side acceptance in the separate Laravel repository: persist Channel-scoped entitlement versions; reject stale versions; handle duplicates; enforce finite expiry and fail closed; require local moderator membership and role on protected backend operations.
-4. PR7: retire BBB operational code only after the sender and receiver pass the required acceptance.
-5. PR8/PR9: review/apply schema changes through Vendure CLI migrations, preserve historical data, and verify the complete subscription-to-meeting lifecycle.
+1. **Documentation baseline:** ADR-058, the Live Classrooms specification, and the linked architecture/product documents define the Vendure-native target. This is the documentation/ADR PR; it does not change runtime code or schema.
+2. **Repair and cutover audit:** inspect the deployed schema and migration history; fix room-slug tenant isolation; inventory PILOS/Keycloak references, current membership consumers and legacy metered/grant billing paths; map existing tenants to an approved plan without inventing assignments.
+3. **Subscription entitlement and Razorpay lifecycle:** preserve the effective plan during pending plan changes; add the dedicated classroom service-access grace policy; explicitly handle pause, resume and finite subscription completion; keep marketplace grace separate.
+4. **Meeting integrity:** require a valid room for new scheduled sessions and meetings; propagate room IDs through session starts, Admin creation, retries and automatic re-provisioning; share one transactional room reservation path.
+5. **Paid-room and learning-room governance:** implement room kind/availability, atomic paid-room allowance and freeze/restore, one protected learning room per tenant, and approved learning-room recording/participant/duration policy.
+6. **Dashboard and release verification:** extend the existing Vendure React Dashboard, exercise the full payment-to-meeting lifecycle, preserve historical records, and update production-readiness evidence.
 
-**Unlocks:** safe transition of meeting operations from Vendure BBB to PILOS. Until then, keep the existing BBB operational plugin active.
+**Unlocks:** a single Vendure-owned commercial and classroom runtime. The existing BigBlueButtonPlugin remains active; it is not retired in this programme.
 
 ### Workstream D — Learner commerce and digital fulfilment
 
@@ -90,24 +91,26 @@ Before promoting any work to release-ready:
 
 **Unlocks:** broader commerce and Saa9vi monetization beyond the first digital/marketplace slices.
 
-## 4. PILOS migration sequence and non-negotiable gate
+## 4. Vendure-native live-classroom sequence and non-negotiable gates
 
-The fixed monthly tenant subscription model in ADR-057 supersedes the former grant-minute and attendee-hour billing model as the current PILOS subscription basis. Meeting count, meeting duration, participant count and attendee-hours do not calculate the new monthly subscription fee.
+ADR-058 retains the fixed monthly tenant subscription basis and selects the existing Vendure BigBlueButtonPlugin as the production classroom operations system. Meeting count, duration, participant count and attendee-hours do not calculate the monthly tenant subscription amount. Historical BBB usage and billing facts remain retained and immutable.
 
 | Stage | Required outcome | Exit condition |
 |---|---|---|
-| PR6 | Vendure entitlement projection and durable outbound synchronization | Implementation merged; build, tests and migration verified |
-| PR6-G | Reliable retries, recoverable claims, complete lifecycle events, Channel-wide versioning and correct reconciliation/acknowledgement | All identified reliability defects have deterministic regression evidence |
-| PILOS receiver acceptance | External Laravel receiver persists the latest tenant entitlement and enforces entitlement + local membership/role | Receiver-side persistence, stale/duplicate, expiry and protected-operation tests pass |
-| PR7 | Remove Vendure BBB operational responsibilities | PILOS operational path proven; no orphaned consumers or lost shared entities |
-| PR8 | Schema and historical-data migration/retention | Generated Vendure migration reviewed and applied through CLI; historical BBB records preserved |
-| PR9 | Full lifecycle and release verification | Tenant provisioning → subscription → moderator auth → meeting → expiry/suspension → renewal works end to end |
+| Documentation/ADR baseline | ADR-058 and the Live Classrooms specification supersede the PILOS/Keycloak production architecture | Architecture references and this roadmap agree; no runtime/schema change is claimed by the documentation PR |
+| Step 1 — repair main | Tenant-safe room slug uniqueness; inventory and safely retire obsolete PILOS/Keycloak assumptions; inspect deployed schema | Fresh and upgraded database paths verified; foreign room lookups cannot return another tenant's room |
+| Steps 2–3 — subscription gate and Razorpay | Fixed-fee access evaluator, explicit tenant cutover, safe plan changes, paused/resumed/completed handling and separate classroom grace | All subscription states and alternate meeting-start paths have deterministic test evidence |
+| Step 4 — meeting-to-room integrity | New scheduled sessions and meetings are room-bound; all starts/retries share transactional room reservation | Concurrent starts create at most one live meeting and one BBB create operation per room |
+| Step 5 — paid rooms | Plan-linked `maxPaidRooms`, atomic create/restore, downgrade freeze and archive behavior | Parallel create/restore cannot exceed active allowance; frozen rooms remain retained but unavailable |
+| Step 6 — learning room | Exactly one protected learning room per tenant, with approved recording/duration/participant policy | Migration preserves existing learner/product/session relationships; server-side BBB behavior is verified |
+| Step 7 — Dashboard | Extend Vendure React Dashboard for operator and tenant administration | Dashboard values and permissions match server-enforced policy; no secrets are exposed |
+| Later — operator enhancements | Room Types, server pools and advanced retention tooling | Implement only after core billing and meeting lifecycle are stable |
 
-**Do not treat a local PR6 implementation, sender-side HTTP success, server startup or unit tests as sufficient to begin PR7.** The current `main` source tree does not contain `src/plugins/pilos-access-sync/`; the local/feature-branch implementation must be reconciled and reviewed before it can be treated as a merged foundation.
+**Do not remove or disable the existing BigBlueButtonPlugin.** It remains the production classroom runtime under ADR-058. Do not claim that subscription gates, fixed-fee cutover or room policies are implemented until their implementation PRs and migration/test evidence are accepted.
 
 ### Superseded usage-billing item
 
-The existing MCR Phase 5 contains an older MCR-5.2 proposal for grant-based/prepaid/metered BBB usage packaging. That item is superseded as a current subscription-billing direction by accepted ADR-057. Do not implement it as a new per-meeting or attendee-hour invoice model. Historical BBB billing records remain retained; operational limits and plan capabilities may be specified separately. The canonical MCR worklist requires a later consistency edit.
+The prior MCR-5.2 proposal for grant-based/prepaid/metered BBB usage packaging is not the current tenant subscription billing direction. Do not implement attendee-hour or per-meeting invoices. Historical grant and usage records remain available for audit. Operational capacity limits and plan entitlements are separate from the fixed monthly price.
 
 ## 5. Release and completion rules
 
@@ -116,7 +119,7 @@ The existing MCR Phase 5 contains an older MCR-5.2 proposal for grant-based/prep
 - R2 recurring tenant subscription, R3 one-time commerce and R4 BBB access/usage evidence must remain independently attributable.
 - Do not combine local/feature-branch reports with current-main source verification.
 - Do not enable tenant-client checkout without provider and webhook recovery evidence.
-- Do not remove BBB until PR6-G and PILOS-side acceptance pass.
+- Keep BigBlueButtonPlugin as the production classroom runtime under ADR-058; no plugin retirement is planned.
 - Keep cross-tenant marketplace parent checkout deferred until separate orders, payment attempts, refunds and fulfilment orchestration are designed.
 - Preserve zero-commission tenant-client commerce.
 - Preserve immutable billing facts and historical BBB records; no destructive cleanup is authorised by this roadmap.
@@ -131,7 +134,7 @@ The existing MCR Phase 5 contains an older MCR-5.2 proposal for grant-based/prep
 | What is the marketplace commerce policy? | [ADR-055](../adr/adr-055-marketplace-commerce-and-revenue-model.md) and [Marketplace Commerce Policy](../product/marketplace-commerce-policy.md) |
 | What should engineering implement in integration work? | [Integration Gaps Worklist](integration-gaps-worklist.md) |
 | What should engineering implement in marketplace/learner commerce? | [Marketplace Commerce & Revenue Worklist](marketplace-commerce-revenue-worklist.md) |
-| What governs PILOS and BBB retirement? | [ADR-057](../adr/adr-057-pilos-keycloak-monthly-subscription-gating.md) and [PILOS/BBB Migration Audit](pr1-bbb-retirement-pilos-integration-audit.md) |
+| What governs Vendure-native live classrooms? | [ADR-058](../adr/adr-058-vendure-native-live-classrooms.md) and [Live Classrooms specification](saa9vi-live-classrooms-specification.md) |
 | Is the platform ready to release? | [Production Readiness](production-readiness.md) |
 | What has shipped? | [Release Notes](release-notes.md) |
 

@@ -1192,19 +1192,28 @@ The checker is run as part of the standard gate sequence before push (`npm run v
 
 ## ADR-057: Keycloak SSO and Vendure-Owned Monthly Subscription Gate for PILOS
 
-**Status:** Accepted (26 November 2026)  
-**Full record:** [ADR-057 — Keycloak SSO and Vendure-Owned Monthly Subscription Gate for PILOS](../adr/adr-057-pilos-keycloak-monthly-subscription-gating.md)
+**Status:** Superseded by ADR-058 (1 December 2026)  
+**Historical full record:** [ADR-057 — Keycloak SSO and Vendure-Owned Monthly Subscription Gate for PILOS](../adr/adr-057-pilos-keycloak-monthly-subscription-gating.md)
+
+ADR-057 remains the historical record for the previously accepted PILOS/Keycloak architecture. ADR-058 supersedes its production identity, meeting-operations, entitlement-delivery and system-of-record boundaries. The fixed monthly tenant subscription basis and retention of historical BBB usage/billing records are retained.
+
+## ADR-058: Vendure-Native Live Classrooms and Fixed Subscription Entitlement
+
+**Status:** Accepted (1 December 2026)  
+**Full record:** [ADR-058 — Vendure-Native Live Classrooms and Fixed Subscription Entitlement](../adr/adr-058-vendure-native-live-classrooms.md)  
+**Implementation specification:** [Saa9vi Live Classrooms — Vendure & BigBlueButton Implementation Specification](../implementation/saa9vi-live-classrooms-specification.md)
 
 **Core decisions:**
 
-1. Vendure Channel is the sole tenant identity and is sent to PILOS as the external tenant reference.
-2. Vendure owns the fixed monthly tenant subscription and effective commercial entitlement. Keycloak authenticates users but is not a subscription authority.
-3. Cross-system identity linking uses validated OIDC `iss + sub`; email and Keycloak role claims do not grant tenant access.
-4. PILOS owns rooms, meetings, attendance, recordings, moderator membership and operational roles. Every protected PILOS operation checks both membership/role and the current tenant entitlement.
-5. Vendure publishes one tenant-level entitlement snapshot containing status, plan, version, period start and finite expiry. The version is monotonic per Channel, including after resubscription.
-6. Entitlement synchronization uses durable outbox delivery, at-least-once retry and reconciliation. Sender acknowledgement must be distinguished from PILOS-confirmed persistence.
-7. The fixed monthly subscription is not calculated from meeting duration, attendance, attendee-hours or meeting count. Historical BBB billing records are retained.
+1. Vendure Channel remains the sole tenant identity. Existing tenant owner, Customer and BBB membership boundaries are retained; no second tenant or third membership model is introduced.
+2. SubscriptionPlugin owns the fixed monthly tenant subscription, Razorpay lifecycle and effective commercial entitlement. No subscription/provider state is duplicated onto `BbbOrganization`.
+3. BigBlueButtonPlugin remains the production system of record for rooms, scheduled sessions, meetings, membership, attendance, recording metadata, provisioning, server selection, webhooks and reconciliation. BigBlueButton remains the conferencing/media server.
+4. PILOS and Keycloak are not production dependencies for this architecture. PILOS is a design reference; future SSO needs a separate ADR.
+5. `maxPaidRooms` is a plan-linked `BbbPlatformCapacityPolicy` allowance, distinct from infrastructure participant limits and `maxConcurrentMeetings`. Paid-room create/restore checks are transactional.
+6. New meetings and scheduled sessions are room-bound. Historical roomless records remain readable. All start paths share a room reservation/eligibility operation and enforce one live meeting per room.
+7. The fixed monthly tenant subscription is not calculated from meeting count, duration, participants, attendee-hours or moderator count. Historical usage and billing facts remain immutable; metered/grant code requires a controlled cutover.
+8. The Dashboard extends Vendure's existing React Dashboard. Room Types, server pools and advanced PILOS-style tooling follow only after core billing and meeting lifecycles are verified.
 
-**Commercial relationship to ADR-047:** ADR-057 supersedes ADR-047's grant/attendee-hour model as the current commercial basis for the tenant's PILOS service subscription only. It does not authorise deleting historical BBB usage or billing facts.
+**Commercial relationship to ADR-047:** The fixed monthly subscription basis previously established in ADR-057 is retained. ADR-058 does not restore attendee-hour/grant-minute charging and does not authorize destructive deletion of historical billing records.
 
-**Architecture enforcement:** INV-001, INV-002, INV-003, INV-004 and INV-032 in `docs/architecture/invariants.md`.
+**Architecture enforcement:** INV-001, INV-002, INV-003 and INV-004 remain binding as updated for ADR-058. INV-032 is retired and must not be used as a current requirement.

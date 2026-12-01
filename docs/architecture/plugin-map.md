@@ -67,11 +67,13 @@ None.
 
 ## BigBlueButtonPlugin
 
+> **ADR-058 ownership:** This plugin remains the production system of record for Saa9vi classroom operations. It uses the existing TypeScript BBB API adapter and Vendure queue/transaction infrastructure; PILOS is a reference only, not a production dependency. This section inventories the current code, including legacy grant/metering compatibility paths. Those legacy billing paths must be retired or disabled through a separately tested cutover; their presence in this inventory is not an endorsement of attendee-hour billing under the fixed monthly subscription model.
+
 | Property | Value |
 |---|---|
 | **Directory** | `src/plugins/bigbluebutton-plugin/` |
 | **Status** | Production-near |
-| **Purpose** | Live class infrastructure — rooms, meetings, sessions, entitlements, billing. |
+| **Purpose** | Production live-classroom operations — organizations, rooms, scheduled sessions, meetings, learner access, attendance, recording metadata, BBB servers, provisioning and reconciliation. Subscription and provider billing authority remains in SubscriptionPlugin. |
 
 ### Owns
 
@@ -144,8 +146,8 @@ None (injects TenantPlugin services for org verification).
 | `TrialRegistrationService` | Trial registration and conversion |
 | `GrantReaderService` | Abstracted grant resolution (Q-009 seam) |
 | `BbbRoomAccessService` | Shared authorization evaluator for room preview and join; checks membership, legacy member, entitlement and enrollment sources (INV-027) |
-| `BbbMeteringService` | Per-minute participant sampling and append-only `BbbMeteredUsage` creation for metered organizations (INV-028) |
-| `BbbBillingService` | Read-side usage and billing summaries (ADR-047) |
+| `BbbMeteringService` | Legacy per-minute sampling and append-only usage recording for pre-cutover metered organizations; not the target fixed monthly subscription basis (INV-028 historical records remain) |
+| `BbbBillingService` | Legacy read-side grant/metered usage summaries; retain for historical audit until a separately scoped retirement |
 | `SessionAttendanceService` | Scheduled-session attendance recording |
 | `AttendanceAnalyticsService` | Attendance analytics and summaries |
 | `BbbPlatformCapacityPolicyService` | Resolves plan/platform capacity policy and synchronizes organization capacity limits |
@@ -171,8 +173,8 @@ None (injects TenantPlugin services for org verification).
 | `bbb-capacity-alert` | Every 15 minutes | Capacity intelligence check; builds dashboard and publishes alerts |
 | `bbb-server-health` | Every 5 minutes | Per-server health probe; marks servers healthy/unhealthy |
 | `bbb-server-load` | Every 1 minute | 1-minute measured-load tick for every enabled BBB server |
-| `bbb-daily-allowance` | Every 1 hour | Creates daily capacity grants per server |
-| `bbb-metering` | Every 1 minute | Samples live metered meetings into per-minute learner counts |
+| `bbb-daily-allowance` | Every 1 hour | Existing legacy grant-based daily-allowance path; retain only if the approved Free Basic policy requires it, otherwise retire through a tested cutover |
+| `bbb-metering` | Every 1 minute | Existing legacy metered-usage sampling path; retire/disable at the approved fixed-fee cutover |
 | `bbb-metering-prune` | Daily at 03:30 | Prunes old metered samples to keep the table bounded |
 | `bbb-webhook-retention` | Daily at 03:00 | Prunes processed BBB webhook events |
 
@@ -180,9 +182,9 @@ None (injects TenantPlugin services for org verification).
 
 | Task | Schedule / trigger | Purpose |
 |---|---|---|
-| `bbb-metering` | Every minute | Record attendee/minute metering samples (idempotent bucket writes) |
+| `bbb-metering` | Every minute | Existing legacy attendee/minute sampling path; no new usage-based tenant subscription billing after cutover |
 | `bbb-metering-prune` | Daily at 03:30 | Prune obsolete metering samples when they can no longer be billed |
-| `bbb-daily-allowance` | Hourly | Materialize the current server-day free allowance grant |
+| `bbb-daily-allowance` | Hourly | Existing grant-based daily allowance path; behavior after Free Basic policy approval is tracked in the Live Classrooms specification |
 | `bbb-server-health` | Every 5min | Signed health probes; sole recovery writer for server health state |
 
 ---

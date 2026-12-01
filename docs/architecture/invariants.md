@@ -15,19 +15,19 @@
        TenantProfile              Seller
         (1:1 profile)       (tenant's seller record)
 
-BbbOrganization (legacy BigBlueButtonPlugin)
-    └── Transitional operational aggregate linked to Channel;
-        it is not the tenant identity and is not the PILOS tenant key.
+BbbOrganization (BigBlueButtonPlugin)
+    └── Operational aggregate linked to the tenant Channel;
+        it is not a second tenant identity.
 
-KeycloakIdentity (TenantPlugin)
-    └── Validated (issuer, subject) → scalar channelId mapping;
-        no second tenant identity and no Channel join-table mapping.
+External SSO
+    └── Not required for the Vendure-native Live Classrooms architecture;
+        any future SSO is a separately reviewed identity decision.
 ```
 
 **Rule:** Every tenant-scoped entity must either implement `ChannelAware` and be assigned to the current channel, or use an explicitly documented scalar/inherited scope with equivalent service-layer enforcement. Every channel-scoped read must apply the effective channel from `RequestContext`; no client-supplied tenant identifier is trusted without an ownership check.
 
 **Documented scalar/inherited-scope patterns include:**
-- `KeycloakIdentity` — scalar `channelId`, unique validated `(issuer, subject)`; this is the identity-to-tenant mapping, not a second tenant entity
+- External SSO identity mappings, if retained for legacy compatibility, are not a second tenant identity and are not required by ADR-058
 - `InstructorProfile` — scalar `channelId` (DL-010)
 - `BbbEntitlement` — scalar `channelId` (DL-011)
 - `BbbOrganizationMembership` — scalar `channelId` (DL-017)
@@ -50,7 +50,7 @@ KeycloakIdentity (TenantPlugin)
 
 ## INV-002: Every Billing Fact Is an Immutable Ledger Row.
 
-**Rule:** Historical `BbbUsageLedger` and `BbbMeteredUsage` rows are immutable and must not be updated or deleted. They remain historical BBB usage/billing facts and may be used for audit or historical reconciliation. Under ADR-057, they are **not** inputs to the new fixed monthly tenant subscription for PILOS access. Meeting state columns (`BbbMeeting.durationMinutes`) are operational convenience fields, never an authoritative billing source.
+**Rule:** Historical `BbbUsageLedger`, `BbbMeteredUsage` and other historical billing/usage facts are immutable and must not be updated or deleted. Under ADR-058, the tenant-to-Saa9vi service subscription is fixed monthly and is not calculated from meeting count, duration, participants, attendee-hours, attendee-minutes or moderator count. These historical rows remain available for audit and reconciliation; they are not inputs to new monthly tenant subscription invoices. The attendee-hour/grant billing code paths require an explicit cutover and controlled retirement in implementation PRs. Meeting state columns are operational facts, never a substitute for the authoritative subscription record.
 
 **Concurrency rule:** Ledger creation must be concurrency-safe and database-idempotent. The idempotency decision must be made by the database write itself (`INSERT ... ON CONFLICT DO NOTHING` + `RETURNING`, winning insert ⇒ grant increment), never by check-then-insert. Check-then-insert is prohibited for billing facts: two concurrent workers can both pass a read guard and race. The grant increment and `GrantConsumedEvent.remainingMinutes` must derive from committed post-increment values (`UPDATE ... RETURNING`), never from a pre-transaction entity read. Billing failure after a meeting reaches `COMPLETED` is recovered by the scheduled `reconcilePendingBilling()` scan (COMPLETED + no ledger row + persisted grantId → replay billing).
 
@@ -67,9 +67,9 @@ KeycloakIdentity (TenantPlugin)
 
 ## INV-003: One Access-Control System via Entitlement.
 
-**Scope:** This invariant governs Vendure learner/content access — live sessions, recorded courses, workshops and coaching packages — through the Vendure entitlement model. It does not make `BbbEntitlement` the authority for PILOS tenant operations. PILOS operational access is a separate tenant-level gate governed by INV-032: active PILOS membership/role AND active tenant entitlement.
+**Scope:** This invariant distinguishes learner/content access from tenant-level Saa9vi classroom service eligibility. `BbbEntitlement` and the legacy `BbbEnrollment` compatibility path govern learner access to rooms/sessions; they are not the tenant's Saa9vi subscription. The fixed monthly tenant subscription is owned by SubscriptionPlugin and its effective service entitlement governs paid-room creation and new paid-meeting starts under ADR-058.
 
-**Current status:** `BbbEntitlement` and `BbbEntitlementService` are live and are the primary paid-access model. `BbbEnrollment` remains a legacy room-access source used by the shared room evaluator (INV-027), as well as a compatibility record in trial conversion (`convertTrialToEnrollment`). It must not be removed until legacy access and conversion consumers are explicitly migrated.
+**Current status:** `BbbEntitlement` and `BbbEntitlementService` remain the learner/resource access model. `BbbEnrollment` remains a legacy room-access source used by the shared room evaluator (INV-027) and a compatibility record in trial conversion (`convertTrialToEnrollment`). Do not conflate these learner access records with the tenant subscription or remove them until their consumers are explicitly migrated. The BBB service gate must be enforced server-side through the shared commercial entitlement boundary, before enqueue and again in the provisioning worker.
 
 **Rejection criterion:** Any new entity named `*Enrollment` or `*Access` that is not `BbbEnrollment` backward-compatibility is rejected.
 
@@ -118,18 +118,11 @@ Payments:
 
 ---
 
-### Outbound integration events — PILOS (ADR-057)
+### Outbound integration events
 
-PILOS entitlement synchronization is an outbound integration and follows the same durability intent as the webhook inbox:
+ADR-058 removes the Vendure-to-PILOS entitlement synchronization requirement; no PILOS outbox, receiver acknowledgement or remote entitlement reconciliation is part of the target architecture.
 
-- The preferred path writes the outbox event in the same database transaction as the subscription state transition it represents.
-- The dispatcher sends persisted event IDs/payload snapshots, not transient in-memory EventBus data as the only record of the change.
-- Delivery is at-least-once; the receiver must be idempotent and reject stale tenant versions.
-- Workers claim events atomically, use a recoverable lease, retry due failures with bounded backoff, and expose exhausted events for controlled dead-letter recovery.
-- Reconciliation is required to repair missed transitions. Read-only status queries must not mutate the outbox; repair is an explicit idempotent operation.
-- A local delivery acknowledgement is not proof of remote persistence unless PILOS returns or exposes the durable tenant version it accepted.
-
-These are architecture requirements, not a claim that the current PR6 working-tree implementation has already satisfied every item. See INV-032 and ADR-057.
+For any future external integration that must reliably reflect a committed subscription or domain transition, use a durable outbox with an explicit receiver contract, idempotent processing, retry/recovery and reconciliation. Do not add such an integration pre-emptively or treat an in-memory EventBus notification as a durable external-delivery record.
 
 ## INV-005: One Shared Storefront. Tenants Own Content, Not Code.
 
@@ -514,6 +507,8 @@ before `requestProvisioning`. Registered in `src/platform/invariants/cli.ts`; ru
 
 ## INV-028: Metered Billing Truth Is `BbbMeteredUsage`; Money Is Rounded Once per Month (ADR-047)
 
+> **ADR-058 compatibility note:** This invariant documents the existing legacy metered-billing path for organizations that still carry `billingMode = 'metered'`. It is not the target tenant subscription model and must not be expanded to new tenant billing. The approved fixed-fee cutover must stop new attendee-hour charges, retain historical usage facts, and retire/disable this code path through a separately tested implementation change. Until that cutover is complete, this invariant describes the legacy writer's data integrity rules only.
+
 **Rule:** For an organization with `billingMode = 'metered'`, the billing fact is the
 **`BbbMeteredUsage` row** — one append-only row per completed meeting, `UNIQUE(meetingId)`,
 written by the database write itself (`INSERT … ON CONFLICT (meetingId) DO NOTHING RETURNING id`),
@@ -600,29 +595,12 @@ platform-only. See `docs/architecture/security.md` SEC-008.
 
 ---
 
-## INV-032: Keycloak Is Identity, Not Subscription Authority; PILOS Enforces Tenant Entitlement (ADR-057)
+## INV-032: RETIRED — Keycloak/PILOS Tenant Entitlement Synchronization (ADR-057)
 
-**Rule:** Keycloak is the shared OIDC identity provider for PILOS and Vendure Admin SSO, but it is **not** the subscription authority. Subscription state (effective status, plan, periodStart and validUntil) is owned by Vendure's subscription domain and must not be stored, calculated, or gated by Keycloak token claims.
+**Status:** Retired by ADR-058 (1 December 2026). This identifier is retained for historical traceability and must not be reused.
 
-**Tenant identity and user identity are distinct:**
-- Vendure Channel ID is the stable tenant reference exchanged with PILOS.
-- A Keycloak identity is linked by a validated OIDC issuer + subject pair (`iss + sub`); email alone is never an identity key.
-- TenantPlugin owns the Vendure identity-to-Channel mapping. The mapping uses scalar `channelId` and must not create a second tenant entity or a redundant Channel join table.
-- PILOS owns its local moderator membership and operational roles. Assigning a Keycloak identity to a Vendure Channel does not, by itself, create or authorise PILOS membership.
+ADR-057's shared-Keycloak/PILOS authorization and tenant-entitlement synchronization requirements no longer govern the production Live Classrooms architecture. Vendure's existing identity and Channel authorization model is used; SubscriptionPlugin owns the commercial subscription; BigBlueButtonPlugin enforces the effective tenant service entitlement on every relevant operation.
 
-PILOS enforces both conditions on the backend for every protected operation (tenant/room/meeting administration, meeting start/join, and other tenant operations):
-1. the user has an active membership and the required PILOS operational role for that tenant; and
-2. the tenant entitlement is active and the current time is before its finite `validUntil`.
+Do not implement a PILOS entitlement projection, Keycloak identity exchange, PILOS membership gate or sender/receiver outbox under this retired invariant. Any future external SSO or meeting-operations integration requires a separate ADR.
 
-**Entitlement synchronization requirements:**
-- There is one tenant-level entitlement, not a separate subscription for every moderator.
-- The snapshot carries tenant reference, effective status, plan, period start, finite validUntil and a strictly increasing version.
-- The version is monotonic per Channel across all subscription rows, including cancellation followed by resubscription; a row-local subscription version must not reset the tenant version.
-- Duplicate delivery is a no-op; stale versions are rejected. Failed deliveries are retried and reconciliation restores the latest effective Vendure snapshot.
-- Scheduled cancellation at period end preserves access until the paid period ends. Immediate suspension/cancellation and actual expiry block access; delayed delivery must not extend access beyond validUntil.
-- Status/assessment reads are read-only. Reconciliation repair is explicit and idempotent.
-- A sender-side `delivered` flag is not proof that PILOS persisted the version. Confirmed remote state must be based on an accepted durable version or a PILOS read/reconciliation response.
-
-A frontend, middleware, or Keycloak role check alone is insufficient. Missing, unknown, expired, or suspended tenant entitlement fails closed.
-
-**Rejection criterion:** any access check that grants PILOS operations based solely on a Keycloak login, email, or role claim without tenant-level entitlement and membership checks; any code path that stores subscription state in Keycloak; any tenant version reset; or any code path that treats sender-side delivery as proof of remote persistence without confirmation.
+**Replacement:** [ADR-058 — Vendure-Native Live Classrooms](../adr/adr-058-vendure-native-live-classrooms.md).

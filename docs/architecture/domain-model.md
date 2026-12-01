@@ -91,6 +91,8 @@
 | **Table** | `bbb_room` |
 | **Purpose** | Persistent meeting container. |
 
+> **ADR-058 target:** Keep the existing runtime `BbbRoom.state` lifecycle separate from a commercial room classification and availability state. The target adds `roomKind` (`LEARNING` / `PAID`) and `availabilityStatus` (`ACTIVE` / `FROZEN` / `ARCHIVED`). These fields and their migration are planned work, not a claim about the current entity. Exactly one protected learning room is intended per tenant; paid-room allowances count only `PAID + ACTIVE` rooms.
+
 **Relationships:**
 - Belongs to BbbOrganization
 - Can have a linked BbbMeeting (current active meeting)
@@ -144,6 +146,7 @@
 - Has a trainer (BbbOrganizationMember)
 - Has an optional activeMeeting (BbbMeeting)
 - Links to ProductVariant via `productVariantId`
+- The current `roomId` column is nullable for historical compatibility; ADR-058 requires every newly created scheduled session to reference a room in the same organization. Historical null-room sessions remain readable and require an explicit room assignment before starting a new meeting.
 - Optionally generated from a BbbSessionTemplate (factory only — template is not retained on the session row)
 
 **Lifecycle:**
@@ -180,6 +183,8 @@ DRAFT → CANCELLED  (direct cancel before publishing)
 
 **Fields:** `name`, `defaultTitle`, `defaultTrainerId`, `durationMinutes`, `defaultSubjectTags`, `defaultVisibility`, `productVariantId`, `organizationId`, `channelId`
 
+**ADR-058 target:** Session-template generation must resolve and validate a room in the target organization for each new session. This may be supplied explicitly at generation time or through a future validated template default; the current entity does not yet define a room default.
+
 **Relationships:**
 - Belongs to BbbOrganization
 - `channelId` inherited from organization at creation time (INV-001 authoritative aggregate)
@@ -205,6 +210,8 @@ DRAFT → CANCELLED  (direct cancel before publishing)
 ## BbbPlatformCapacityPolicy ✅ Implemented
 
 > **Status:** Active (ADR-031; this section previously said "Proposed — Not Yet Implemented", corrected 2026-09-04 when the entity shipped; amended 2026-09-25 with the plan-derived concurrent-rooms ceiling).
+
+> **ADR-058 planned extension:** Add the commercial `maxPaidRooms` allowance to the plan-linked policy. This is not currently an entity field. It is distinct from the existing infrastructure ceilings (`maxRoomCapacity`, `maxConcurrentParticipants`) and simultaneous-live limit (`maxConcurrentMeetings`).
 
 | Property | Value |
 |---|---|
@@ -248,9 +255,9 @@ Pending → Provisioning → Active → Completed → Archived
 
 **Relationships:**
 - Belongs to BbbOrganization
-- Optionally linked to a BbbRoom
+- `roomId` is nullable for historical meetings; ADR-058 requires all new meetings to link to a valid room in the same organization
 - Optionally linked to a BbbScheduledSession (as activeMeeting)
-- Has a grantId linking to BbbCapacityGrant (immutable billing linkage)
+- Historical rows may retain a `grantId` linking to BbbCapacityGrant (immutable historical billing linkage); this is not the future tenant subscription meter
 
 **Lifecycle:**
 - Created when someone requests provisioning
