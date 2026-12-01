@@ -19,7 +19,7 @@
 | Decision | Current status | Authority / note |
 |---|---|---|
 | Clean implementation and decision governance | ACCEPTED | [ADR-059](adr-059-clean-baseline-and-decision-governance.md) |
-| Vendure-native Live Classrooms ownership and fixed-fee billing basis | ACCEPTED as currently recorded; commercial conflict raised by proposed attendee-meter direction | [ADR-058](adr-058-vendure-native-live-classrooms.md). Do not implement attendee-meter billing until a superseding ADR is accepted |
+| Vendure-native Live Classrooms ownership and fixed-fee billing basis | ACCEPTED as currently recorded; proposed attendee-meter billing conflicts | [ADR-058](adr-058-vendure-native-live-classrooms.md). Do not implement attendee-meter billing until a superseding ADR is accepted |
 | PILOS + Keycloak production identity/meeting boundary | SUPERSEDED | [ADR-057](adr-057-pilos-keycloak-monthly-subscription-gating.md); historical record only |
 | Tenant seller payment model and separation of platform vs tenant collections | Review required against current product story | [ADR-051](adr-051-seller-payment-model.md) |
 | Learning domain ownership | Review required before clean V1 import | [ADR-053](adr-053-learning-plugin-course-domain.md) |
