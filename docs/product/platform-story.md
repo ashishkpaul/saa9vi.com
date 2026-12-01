@@ -4,7 +4,7 @@
 **Document type:** Product vision and actor journeys  
 **Companion:** [Platform Capability Map](platform-capability-map.md)
 
-> **Purpose:** Describe the outcomes Saa9vi provides to academies, instructors, learners, marketplace customers and platform operators. This is a product-level narrative. Detailed engineering design belongs in architecture contracts and ADRs; implementation status and delivery order belong in the roadmap and canonical worklists.
+> **Purpose:** Describe Saa9vi's seller-platform and live-meeting service outcomes. Saa9vi uses Vendure for multi-tenant seller administration and digital product listings, and BigBlueButton for live meetings. Saa9vi is not an LMS.
 
 ## 1. What Saa9vi is
 
@@ -21,25 +21,23 @@ The product brings together four connected journeys:
 3. **Capture interest:** collect student enquiries and notify the owning tenant admin by email after the enquiry is durably recorded.
 4. **Conduct and pay for live meetings:** host BBB meetings under room-capacity entitlements and settle the monthly Saa9vi subscription using the approved attendee-usage meter.
 
-The companion [Capability Map](platform-capability-map.md) gives these journeys stable capability identifiers. It is a product taxonomy, not a claim that every capability is implemented or production-ready.
+The [Capability Map](platform-capability-map.md) records the intended outcomes. It is not a declaration that every capability has been implemented or released.
 
 ## 2. People and their journeys
 
-### 2.1 Tenant owner — start and sustain an academy
+### 2.1 Tenant owner — become and sustain a seller
 
-An academy owner registers with Saa9vi. The platform establishes the academy's tenant workspace, Seller relationship and owner administration. The owner completes the academy profile, chooses a platform plan, invites or configures staff, and sets up the academy's public presence.
+A prospective seller registers with Saa9vi. The platform establishes one tenant Channel, its Seller relationship and owner access. The owner configures seller details, contact information and authorized team members.
 
 The owner can:
-- Configure the academy's identity, contact details, teaching model and admission policies.
-- Manage tenant administrators, instructors and other authorised staff.
-- Choose and manage the Saa9vi platform subscription.
-- Configure the tenant's own payment account for customer collections.
-- Decide which eligible products and courses are published to the shared marketplace, tenant storefront, or both.
-- Optionally connect a verified seller-owned custom domain for a tenant-branded storefront.
+- Maintain the seller profile and notification contact.
+- Publish and manage digital Products through Vendure.
+- Configure BBB rooms within the tenant's subscribed capacity.
+- Assign authorized moderators to conduct meetings.
+- Review the tenant's monthly BBB plan, attendee usage, invoice and payment status.
+- Renew or resolve the Saa9vi platform subscription even when new meeting starts are restricted.
 
-The central marketplace route can represent a seller without requiring a custom domain. A custom domain and its hosting are optional services, not prerequisites for marketplace participation. Saa9vi does not provision generated seller storefront subdomains such as `{tenantSlug}.saa9vi.com`; `tenantSlug` is an internal marketplace identity, with a central seller route such as `/sellers/{tenantSlug}`.
-
-The tenant owner must retain access to Vendure's subscription and billing area to renew or resolve payment even when paid classroom access is expired, suspended or otherwise restricted. Blocking new paid classroom operations must not block platform subscription renewal.
+A tenant remains the owner of its Products, enquiries and customer relationships. Saa9vi's platform subscription is a separate commercial relationship between the tenant and Saa9vi.
 
 ### 2.2 Tenant administrator — manage seller offerings and leads
 
@@ -49,7 +47,7 @@ The tenant administrator can:
 - Maintain seller contact details and profile information.
 - Publish and update digital Products in the tenant Channel using Vendure's catalogue capabilities.
 - Mark an offering as enquiry-led and present an "Express interest" call to action.
-- Review enquiries associated only with products owned by the tenant.
+- Review enquiries associated only with Products owned by the tenant.
 - Receive email notifications when prospective students express interest.
 - Configure and manage BBB rooms within the tenant's plan capacity.
 - Assign authorized moderators to conduct live meetings.
@@ -161,12 +159,13 @@ Saa9vi is not the academic LMS. Learning content, academic enrollment and course
 
 ## 6. Product narrative versus delivery status
 
-This document describes the intended product outcomes and boundaries. It is not an implementation checklist, release declaration or production-readiness report.
+This document describes intended product outcomes and boundaries. It is not an implementation checklist, release declaration or production-readiness report.
 
-- The [Platform Capability Map](platform-capability-map.md) identifies the capabilities that compose the product.
+- The [Platform Capability Map](platform-capability-map.md) identifies the product capabilities.
+- [ADR-059](../adr/adr-059-clean-baseline-and-decision-governance.md) governs the clean implementation and decision-change process.
+- [V1 Story Baseline](v1-story-baseline.md) contains candidate actor/outcome stories.
 - The [Product & Engineering Roadmap](../implementation/roadmap.md) describes strategic programme sequencing.
-- The [Integration Gaps Worklist](../implementation/integration-gaps-worklist.md) and [Marketplace Commerce & Revenue Worklist](../implementation/marketplace-commerce-revenue-worklist.md) hold detailed engineering work and acceptance criteria.
 - [Production Readiness](../implementation/production-readiness.md) is the release-evidence source of truth.
-- Product/architecture decisions remain governed by their ADRs, including [ADR-051](../adr/adr-051-seller-payment-model.md), [ADR-053](../adr/adr-053-learning-plugin-course-domain.md), [ADR-054](../adr/adr-054-per-tenant-razorpay-flow-b.md), [ADR-055](../adr/adr-055-marketplace-commerce-and-revenue-model.md), [ADR-056](../adr/adr-056-course-product-integration-contract.md) and [ADR-058](../adr/adr-058-vendure-native-live-classrooms.md). ADR-057 remains as a superseded historical record.
+- ADR-058 currently accepts a fixed monthly subscription and rejects attendee-hour billing. The proposed attendee-usage model here is a product-direction change only; it must be reviewed and accepted through a superseding ADR before implementation.
 
-When this story conflicts with an accepted ADR or invariant, the accepted ADR/invariant governs. Proposed ADRs and learner-commerce contracts remain proposals until their stated review gates are closed.
+When this story conflicts with an accepted ADR or invariant, the accepted ADR/invariant governs. Proposed product changes remain proposals until their stated review gates are closed.
