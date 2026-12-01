@@ -507,6 +507,8 @@ before `requestProvisioning`. Registered in `src/platform/invariants/cli.ts`; ru
 
 ## INV-028: Metered Billing Truth Is `BbbMeteredUsage`; Money Is Rounded Once per Month (ADR-047)
 
+> **ADR-058 compatibility note:** This invariant documents the existing legacy metered-billing path for organizations that still carry `billingMode = 'metered'`. It is not the target tenant subscription model and must not be expanded to new tenant billing. The approved fixed-fee cutover must stop new attendee-hour charges, retain historical usage facts, and retire/disable this code path through a separately tested implementation change. Until that cutover is complete, this invariant describes the legacy writer's data integrity rules only.
+
 **Rule:** For an organization with `billingMode = 'metered'`, the billing fact is the
 **`BbbMeteredUsage` row** — one append-only row per completed meeting, `UNIQUE(meetingId)`,
 written by the database write itself (`INSERT … ON CONFLICT (meetingId) DO NOTHING RETURNING id`),
