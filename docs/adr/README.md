@@ -19,7 +19,7 @@
 | Decision | Current status | Authority / note |
 |---|---|---|
 | Clean implementation and decision governance | ACCEPTED | [ADR-059](adr-059-clean-baseline-and-decision-governance.md) |
-| Vendure-native Live Classrooms and fixed monthly subscription basis | ACCEPTED | [ADR-058](adr-058-vendure-native-live-classrooms.md) |
+| Vendure-native Live Classrooms ownership and fixed-fee billing basis | ACCEPTED as currently recorded; commercial conflict raised by proposed attendee-meter direction | [ADR-058](adr-058-vendure-native-live-classrooms.md). Do not implement attendee-meter billing until a superseding ADR is accepted |
 | PILOS + Keycloak production identity/meeting boundary | SUPERSEDED | [ADR-057](adr-057-pilos-keycloak-monthly-subscription-gating.md); historical record only |
 | Tenant seller payment model and separation of platform vs tenant collections | Review required against current product story | [ADR-051](adr-051-seller-payment-model.md) |
 | Learning domain ownership | Review required before clean V1 import | [ADR-053](adr-053-learning-plugin-course-domain.md) |
@@ -28,7 +28,7 @@
 | Course/Product integration contract | PROPOSED in current documented baseline | [ADR-056](adr-056-course-product-integration-contract.md) |
 | Older billing/provider/marketplace ADRs in `docs/architecture` | Historical/current status to be reconciled | Do not treat file location or numbering as acceptance evidence |
 
-**Important:** "Review required" means do not blindly copy the decision into the clean baseline. It does not mean the decision is automatically rejected or that existing production behavior may be changed.
+**Important:** "Review required" means do not blindly copy the decision into the clean baseline. It does not mean the decision is automatically rejected or that existing production behavior may be changed. The revised product story/capability map proposes BBB attendee-usage billing, which conflicts with ADR-058 D5 and its fixed-fee alternative. That proposal does not override ADR-058; a new billing ADR must be reviewed and accepted before implementing a meter or changing current billing behavior.
 
 ## 3. Canonical document locations
 
