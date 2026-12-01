@@ -1,187 +1,148 @@
 # Saa9vi Platform Capability Map
 
 **Updated:** 1 December 2026  
-**Status:** Product capability taxonomy  
+**Status:** Product capability taxonomy — Saa9vi seller platform and BBB usage service  
 **Companion:** [Saa9vi Platform Story](platform-story.md)
 
-> **Purpose:** Decompose the Saa9vi product into stable, outcome-oriented capabilities. Use the capability IDs to organise future epics and engineering stories. This map is not a task tracker, implementation inventory, release checklist or declaration that every capability is available in production.
+> **Purpose:** Describe the outcomes Saa9vi supports. Vendure provides multi-tenant seller administration and digital product listings. BigBlueButton provides live meetings. Saa9vi is not an LMS: course authoring, academic enrollment, curriculum, learning-content delivery and learner progression are outside this product boundary.
 
-## 1. How to use this map
+A tenant is one Vendure Channel (INV-001). The tenant owner/admin is a seller in Vendure. Digital Products are listings for educational services or offerings. Students can express interest in a listing; this creates a lead/enquiry, not a purchase, order, payment, course enrollment or meeting entitlement.
 
-A **capability** describes what the platform must enable an actor to accomplish. It should remain meaningful even when its implementation changes.
-
-- Product capability statements belong here.
-- Actor journeys and business outcomes belong in [Platform Story](platform-story.md).
-- Binding design decisions belong in ADRs and architecture contracts.
-- Implementable tasks, dependencies, test plans and completion status belong in the canonical implementation worklists.
-- Production acceptance belongs in [Production Readiness](../implementation/production-readiness.md).
-
-The capability identifiers are product-level references. They are not Vendure plugin names, database entities, API names or a claim about implementation priority.
-
-## 2. Capability map
+## 1. Capability map
 
 | ID | Capability | Primary actors | Outcome |
 |---|---|---|---|
-| CAP-01 | Tenant onboarding and workspace | Tenant owner, platform operator | Establish an isolated academy workspace, Seller relationship, owner access and tenant profile. |
-| CAP-02 | Academy configuration and team management | Tenant owner, tenant administrator | Configure academy identity, policies, staff, roles, instructors and tenant-owned operating settings. |
-| CAP-03 | Identity and access | Tenant owner, administrator, instructor/moderator, learner | Authenticate people and apply tenant membership, role and entitlement rules without confusing identity with authorisation. |
-| CAP-04 | Catalogue and course management | Tenant administrator, instructor | Create and publish academy offerings, learning courses, content, services and eligible physical products. |
-| CAP-05 | Learner enquiry, admission and enrollment | Learner, tenant administrator, instructor | Capture interest, contact learners, agree joining details and make explicit trainer/admin-controlled academic admission decisions. |
-| CAP-06 | Teaching schedule and live delivery | Instructor/moderator, learner | Schedule teaching, conduct live sessions, manage participation and retain the operational meeting history. |
-| CAP-07 | Tenant platform subscription | Tenant owner, Saa9vi operator | Subscribe to Saa9vi's fixed monthly platform service, manage plan and renewal, and determine the tenant's classroom service entitlement. |
-| CAP-08 | Tenant-client payment collection | Tenant administrator, learner/customer | Configure the tenant's payment account and collect tenant-client payments with tenant-owned credentials and auditable payment evidence. |
-| CAP-09 | Marketplace discovery | Learner, marketplace customer | Discover academies, instructors, courses, sessions and products across tenants from shared search and discovery surfaces. |
-| CAP-10 | Marketplace tenant-channel checkout | Marketplace customer, tenant | Complete a marketplace purchase while the tenant remains seller and payee and each initial order belongs to one tenant Channel. |
-| CAP-11 | Digital fulfilment and learner access | Learner, tenant administrator | Converge verified commercial facts and permitted trial/admission decisions into bounded learning/content access without changing academic history. |
-| CAP-12 | Physical order fulfilment | Physical-product buyer, tenant administrator | Allocate stock, dispatch and deliver physical goods and manage cancellation, returns and refunds independently of digital access. |
-| CAP-13 | Advertising and sponsored visibility | Tenant, approved advertiser, marketplace customer | Buy approved visibility and report campaign performance using explicit, auditable billable events. |
-| CAP-14 | Storefront publishing, branding and hosting | Tenant owner, marketplace customer | Publish through the central seller route and optionally use a verified custom-domain, tenant-branded storefront. |
-| CAP-15 | Platform operations and governance | Saa9vi operator, tenant owner/admin | Monitor service health, reconcile external systems, support tenants, manage operational controls and establish release evidence. |
+| CAP-01 | Tenant onboarding and workspace | Tenant owner, platform operator | Establish an isolated Vendure Channel, Seller relationship and owner access |
+| CAP-02 | Seller profile and team administration | Tenant owner, tenant administrator | Configure seller identity, contact details, staff and scoped permissions |
+| CAP-03 | Identity and tenant access | Tenant owner, administrator, moderator, attendee | Authenticate users and enforce tenant-scoped roles and meeting access |
+| CAP-04 | Digital offering publication | Tenant administrator, prospective student | Publish digital Products in Vendure so prospective students can discover offerings |
+| CAP-05 | Student interest and lead notifications | Prospective student, tenant administrator | Persist enquiries against Products and notify the owning tenant admin by email |
+| CAP-06 | Live meeting operations and attendance | Tenant administrator, moderator, attendee | Operate BBB rooms and meetings and retain attendee join/leave usage facts |
+| CAP-07 | Tenant BBB capacity plan and usage billing | Tenant owner, Saa9vi operator | Apply a room-capacity plan and calculate monthly charges using approved attendee-usage rules |
+| CAP-08 | Saa9vi subscription payment and invoicing | Tenant owner, Saa9vi operator | Collect and reconcile the tenant's monthly BBB service subscription/usage invoice |
+| CAP-09 | Seller/product discovery | Prospective student, customer | Discover sellers and their published digital Products |
+| CAP-10 | Storefront and optional domain | Tenant owner, prospective student | Present Products through a seller storefront or approved discovery surface |
+| CAP-11 | Platform operations and reconciliation | Saa9vi operator | Monitor meeting usage, capacity, billing, email delivery and BBB infrastructure |
 
-## 3. Capability boundaries and business rules
+## 2. Capability boundaries and business rules
 
 ### CAP-01 — Tenant onboarding and workspace
-- A tenant is one Vendure Channel (INV-001); do not introduce a parallel tenant identity.
-- The tenant receives its Seller relationship, profile and owner administration as part of onboarding.
-- Generated seller storefront subdomains are retired. The central seller route is available independently of optional custom-domain hosting.
-- Tenant activation must not imply that every optional service or payment gateway has been configured.
+- One Vendure Channel represents one tenant (INV-001). Do not introduce a second tenant identity.
+- The tenant receives the required Seller relationship and owner administration.
+- Seller Products, lead records, BBB organization/rooms and meeting usage are scoped to that Channel.
+- Tenant identity comes from trusted server-side Vendure context. A browser-supplied Channel ID is not authority.
 
-### CAP-02 — Academy configuration and team management
-- Academy settings, catalogue and staff are scoped to the tenant Channel.
-- Tenant administrators manage academy business operations; the Saa9vi operator retains platform-level controls.
-- The academy controls instructor assignment, publication and learner admission policy.
-- A user-to-Channel identity relationship does not automatically create membership in a tenant's BBB organization.
+### CAP-02 — Seller profile and team administration
+- Reuse Vendure Seller, Channel and standard administrator capabilities wherever they satisfy the workflow.
+- Add only seller profile fields and team relationships not represented by Vendure core.
+- Tenant administrators manage their own seller details and team only.
+- Moderator authorization for BBB is explicit and is not academic instructor/faculty management.
 
-### CAP-03 — Identity and access
-- Vendure's existing identity and Channel authorization model is used for Live Classrooms at launch. Keycloak is not a production dependency under ADR-058; future external SSO requires a separate ADR.
-- Vendure owns tenant identity and the Saa9vi subscription lifecycle.
-- BigBlueButtonPlugin uses the existing Customer-based organization membership and internal-staff membership boundaries for trainer/moderator authorization; no third membership model is introduced.
-- Protected room and meeting operations require the appropriate tenant ownership or organization membership/role checks as well as the effective subscription/room entitlement. Authentication alone is insufficient.
-- The tenant owner must retain the Vendure renewal path when paid classroom access is suspended or expired.
+### CAP-03 — Identity and tenant access
+- Use Vendure's native identity/authentication for the initial implementation.
+- Tenant ownership, staff permissions and BBB moderator membership are separate concepts.
+- Only authorized tenant owners/admins and explicitly granted moderators may manage rooms or conduct meetings.
+- Attendees are authorized for a specific meeting according to meeting-level access rules; this does not require an LMS learner account or enrollment.
+- Keycloak is not a production dependency under the current Vendure-native direction.
 
-### CAP-04 — Catalogue and course management
-- Product type, billing model and fulfilment model are independent dimensions.
-- Vendure Product is the canonical catalogue identity for catalogue courses under the proposed ADR-056 contract; LearningCourse remains the academic extension.
-- Productless internal courses may exist. Public catalogue/marketplace exposure and paid purchase have the additional Product/Variant mapping requirements described in ADR-056.
-- Do not treat a proposed course-product integration as an implemented schema change.
+### CAP-04 — Digital offering publication
+- Vendure Product and Channel publication are the seller's digital-offering catalogue.
+- A Product may describe tutoring, a class, a workshop, a consultation, a coaching package or an educational course delivered outside Saa9vi.
+- Do not create a LearningCourse or other academic entity merely because a Product is digital or describes a course.
+- Product availability for enquiry is independent of purchase eligibility. An enquiry-led listing may use a storefront call to action such as "Express interest" or "Enquire".
+- The interest action does not create a Vendure Order or Payment.
+- Any future paid checkout is a separate product scope and ADR; do not infer it from digital listing or interest capture.
+- The Product remains owned by the tenant Channel; discovery does not change seller ownership.
 
-### CAP-05 — Learner enquiry, admission and enrollment
-- Interest submission, notification, contact and joining-time agreement do not themselves enroll a learner or grant course access.
-- Initial academic admission is controlled by an authorised tenant trainer/administrator and may be zero-cost.
-- Academy membership and course-specific enrollment are distinct checks.
-- Paid continuation is optional and does not make payment the authority for initial academic admission.
-- Academic statuses must not be overwritten to make a payment or subscription appear successful.
+### CAP-05 — Student interest and lead notifications
+- A prospective student submits an interest form for a specific published Product.
+- The server resolves the Product's owning Channel and seller. The browser cannot select the notification recipient or another tenant.
+- Persist the enquiry before triggering notification. The durable enquiry is the source of truth; email is a notification.
+- Emit a domain event after the enquiry transaction commits. An asynchronous event handler/job sends an email to the tenant's configured admin/seller contact.
+- Email delivery must be retryable and observable. Duplicate delivery must not create duplicate enquiry records.
+- Store only necessary contact information and consent/communication metadata according to an approved privacy and retention policy.
+- A tenant can see enquiries only for Products it owns; optional lead follow-up status is not academic enrollment state.
+- An enquiry does not create a student account, course enrollment, order, payment or BBB meeting entitlement.
 
-### CAP-06 — Teaching schedule and live delivery
-- The product supports scheduled teaching and live class participation.
-- BigBlueButtonPlugin remains the operational system of record for rooms, scheduled sessions, meetings, membership, attendance, recording metadata, provisioning and reconciliation; external BigBlueButton servers provide conferencing/media.
-- PILOS is a reference for operator experience and room-policy ideas, not a production runtime. Existing Vendure BBB code and data are retained and hardened rather than retired.
-- Learner join/access policy remains distinct from trainer/moderator operational membership and must follow the applicable enrollment, resource-entitlement and tenant subscription contracts.
+### CAP-06 — Live meeting operations and attendance
+- BigBlueButtonPlugin is the meeting-operations system of record; BBB servers provide conferencing/media.
+- The plugin owns tenant-scoped rooms, meeting lifecycle, moderator/attendee access, attendance, provisioning, webhooks and reconciliation.
+- Each meeting is associated with a room and one tenant organization.
+- Record attendee join/leave intervals and meeting lifecycle facts sufficiently to calculate attendee usage without double-counting reconnects, overlapping events or webhook replays.
+- Attendee-time is distinct from meeting wall-clock duration. Concurrent participants contribute separate attendee-time.
+- Preserve raw usage facts and derive monthly aggregates deterministically and reproducibly.
+- Do not add LMS course scheduling, learner enrollment or content APIs.
 
-### CAP-07 — Tenant platform subscription
-- The tenant-to-Saa9vi subscription is owned by Vendure and is separate from learner-to-tenant commercial arrangements.
-- The tenant service basis is a fixed monthly subscription. Meeting count, duration, participant count and attendee-hours do not calculate its price (ADR-058).
-- Plan differences may control included capabilities, paid-room allowances or operational limits; they do not create per-meeting or attendee-hour billing.
-- Historical BBB grants and usage records remain immutable audit/history facts; they are not inputs to new monthly tenant subscription invoices. The existing metered/grant code paths require a controlled cutover.
-- Expiry/suspension blocks new paid classroom activity according to the approved service-access policy but must not block the tenant owner's Vendure renewal path.
+### CAP-07 — Tenant BBB capacity plan and usage billing
+- The paying customer is the tenant owner/admin; the payee is Saa9vi.
+- A monthly plan defines permitted room/meeting participant capacity and any separately approved concurrency constraints.
+- Actual participant presence generates attendee usage during the billing period.
+- Capacity and usage are separate dimensions: capacity determines the room/participant ceiling; attendee-time determines the metered component under the final pricing decision.
+- Enforce plan capacity server-side when rooms are configured and when meetings are created or provisioned.
+- Monthly billing must be explainable from immutable tenant, room, meeting and attendee interval facts.
+- Rates, plan names, numerical capacities, included allowances, rounding, minimum charges, caps, overage rules, grace periods and suspension policy are not decided in this capability map. A new accepted commercial ADR is required.
+- This direction conflicts with ADR-058 D5, which currently chooses fixed monthly pricing and excludes attendee-hours from the fee. The capability map does not supersede that ADR. Do not implement attendee-meter billing until an explicit superseding ADR is accepted.
 
-### CAP-08 — Tenant-client payment collection
-- Flow A pays Saa9vi using platform credentials; Flow B pays the tenant using that tenant's configured account.
-- Tenant-client revenue belongs to the tenant. Saa9vi commission is 0%.
-- Tenant credentials are resolved from trusted tenant context, encrypted at rest and never returned as secrets through GraphQL.
-- Provider order creation, browser return, or a local success flag is not proof of settled payment. Provider verification and webhook recovery remain necessary.
-- Provider-verified payment and tenant-attested/offline collection are distinct evidence types.
+### CAP-08 — Saa9vi subscription payment and invoicing
+- The initial payment flow is tenant-to-Saa9vi for BBB service subscription and attendee usage.
+- This is distinct from any future tenant-to-customer collection flow.
+- Vendure's subscription/billing domain owns invoices, payment facts, provider webhooks and reconciliation.
+- A browser redirect or client-side success value is not proof of payment.
+- Tenant owner access to billing and renewal remains available when new meeting starts are restricted.
 
-### CAP-09 — Marketplace discovery
-- Marketplace search is a cross-tenant discovery projection; it does not make the default Channel the owner of tenant products or orders.
-- Listings must respect tenant publication and commercial eligibility rules.
-- Search/index results are not the final authority for price, payment, stock or tenant ownership at checkout.
+### CAP-09 — Seller/product discovery
+- Public discovery reads Products published by tenant Channels.
+- Product visibility does not grant meeting access or academic enrollment.
+- Search is a discovery projection; the Product and owning Channel remain authoritative.
+- A cross-tenant marketplace is a separate scope decision; launch can use seller-specific Product routes.
 
-### CAP-10 — Marketplace tenant-channel checkout
-- The target marketplace storefront may host product pages, cart and checkout UI.
-- The server resolves the owning Channel. The initial cart/order contract is one non-default tenant per order.
-- Payment method, merchant account, amount, customer and order ownership are revalidated in the owning tenant context.
-- Signed marketplace attribution records origin; it cannot choose the tenant or payee.
-- ADR-055 remains proposed in the reviewed documentation baseline; implement and release according to its review gates and the MCR worklist.
+### CAP-10 — Storefront and optional domain
+- A seller storefront can publish the tenant's Vendure Product catalogue.
+- Custom domain, branding and hosting are optional Saa9vi services and are not prerequisites for being a seller.
+- Storefront presentation is not authoritative for Product ownership, enquiry persistence, notification recipient, billing entitlement or meeting access.
 
-### CAP-11 — Digital fulfilment and learner access
-- Academic admission, course enrollment, payment and time-bounded access are separate concepts.
-- A settled payment may extend an eligible learner's paid continuation; it must not create initial academic admission or override suspended, withdrawn, completed or otherwise ineligible academic states.
-- Free trials and trainer-approved zero-cost access have distinct provenance from paid access.
-- Access grants must be bounded by the relevant policy and idempotent under retries/replays.
-- Course/Product integration and learner-commerce contracts remain proposals until accepted and implemented.
+### CAP-11 — Platform operations and reconciliation
+- Operators need visibility into tenant subscription status, capacity plan, attendee usage, billing-period totals, invoice provenance, webhook health, email delivery and BBB server health.
+- Usage ingestion and aggregation are durable, idempotent and reconcilable.
+- Failed email sends and payment events require observable retries and controlled reprocessing.
+- Production readiness is evidenced separately from code presence or unit tests.
 
-### CAP-12 — Physical order fulfilment
-- Physical products require tenant opt-in and readiness for payment, stock/inventory, shipping/delivery, tax and returns/refunds.
-- The tenant owns packing, dispatch, delivery and customer support.
-- Digital entitlement expiry does not revoke or reverse a physical delivery.
+## 3. Product journeys
 
-### CAP-13 — Advertising and sponsored visibility
-- Supported product direction includes homepage, collection/sub-collection and sponsored product/course/instructor placements.
-- Advertisers and placements require approval and clear sponsored labels.
-- Impression/click billing must be explicitly defined, deduplicated and fraud-resistant before usage-based charging is enabled.
-
-### CAP-14 — Storefront publishing, branding and hosting
-- The central marketplace/seller route is not conditional on purchasing tenant-domain hosting.
-- A tenant may connect a verified custom domain and use optional branding/hosting capabilities.
-- Tenant branding must remain isolated from the marketplace surface and other tenants' storefronts.
-- Generated seller subdomains are not part of the target product contract.
-
-### CAP-15 — Platform operations and governance
-- Operators need visibility into subscription state, service health, payment/webhook reconciliation, identity/access synchronization, advertising controls and support cases.
-- Cross-system synchronization must be durable, retryable, idempotent and reconcilable.
-- Sender-side delivery status must not be represented as confirmed remote persistence without a receiver acknowledgement or read-back.
-- Production readiness is evidenced separately from implementation and documentation.
-
-## 4. Cross-capability customer journey
-
-| Journey stage | Capabilities involved | Primary result |
+| Journey | Capabilities | Outcome |
 |---|---|---|
-| Establish the academy | CAP-01, CAP-02, CAP-03, CAP-07 | Tenant workspace, team, identity and platform service entitlement |
-| Prepare an offering | CAP-02, CAP-04, CAP-06, CAP-14 | Academy catalogue, course, schedule and storefront presence |
-| Admit and teach | CAP-03, CAP-05, CAP-06 | Explicit academic admission and learning participation |
-| Discover and purchase | CAP-04, CAP-08, CAP-09, CAP-10 | Tenant-owned sale with correct seller and payment recipient |
-| Deliver the purchase | CAP-05, CAP-06, CAP-11, CAP-12 | Bounded digital access or tenant-managed physical fulfilment |
-| Grow the academy | CAP-09, CAP-13, CAP-14 | Discovery, sponsored visibility and optional branded storefront |
-| Operate and improve | CAP-03, CAP-07, CAP-08, CAP-15 | Renewals, access synchronization, reconciliation and support |
+| Become a seller | CAP-01, CAP-02, CAP-03 | Tenant workspace and seller administration |
+| Publish a digital offering | CAP-04, CAP-09, CAP-10 | Prospective students can discover the seller's offerings |
+| Express interest | CAP-05 | Enquiry is persisted and tenant admin receives an email |
+| Conduct a live meeting | CAP-03, CAP-06 | Authorized moderators host BBB meetings |
+| Pay for BBB service | CAP-07, CAP-08 | Tenant pays monthly under the approved capacity/attendee-usage formula |
+| Operate and reconcile | CAP-11 | Saa9vi reconciles usage, billing, notifications and infrastructure |
 
-This table describes capability relationships. It is not a mandated sprint sequence. The implementation roadmap and worklists own sequencing and prerequisites.
+## 4. Explicit exclusions
 
-## 5. Explicit product guardrails
+Saa9vi is not building an LMS in Vendure. Unless a future product decision changes scope, do not build:
+- LearningCourse or an equivalent academic-course aggregate;
+- lessons, modules, curriculum, assignments, quizzes or learning-content authoring;
+- CourseEnrollment, CourseAccessGrant, learner progression or academic admission;
+- student LMS accounts solely to express interest;
+- course-to-Product fulfillment or Product-to-BBB entitlement mapping.
 
-1. One tenant is one Vendure Channel; no redundant tenant identity.
-2. Flow A (tenant → Saa9vi) and Flow B (customer → tenant) remain separate.
-3. Saa9vi's commission on tenant-client commerce remains 0%.
-4. The initial marketplace order contains products from one tenant only.
-5. Academic admission is not inferred from payment, enquiry or academy membership alone.
-6. Tenant SaaS subscription is not the learner's subscription to a course or service.
-7. The fixed monthly tenant subscription is not calculated from meeting usage.
-8. SubscriptionPlugin owns the commercial subscription; BigBlueButtonPlugin enforces the effective classroom service entitlement with tenant/organization authorization.
-9. A custom domain is optional and is not required for marketplace listings.
-10. Digital access and physical fulfilment remain separate.
-11. Application business-data mutations use approved Vendure GraphQL/API paths; schema changes use Vendure CLI migrations.
-12. Code presence, a passing unit test or a successful server start is not by itself production-readiness evidence.
+Vendure Products are seller listings. An enquiry is a lead. BBB meeting access is governed by meeting/room authorization and the tenant's BBB service entitlement.
 
-## 6. Canonical references
+## 5. Canonical references
 
-| Topic | Source |
+| Topic | Authority |
 |---|---|
-| Product actor journeys | [Platform Story](platform-story.md) |
-| Product vocabulary | [Glossary](glossary.md) |
-| Tenant payment ownership and 0% commission | [ADR-051](../adr/adr-051-seller-payment-model.md) |
-| Learning domain | [ADR-053](../adr/adr-053-learning-plugin-course-domain.md) |
-| Per-tenant Razorpay Flow B | [ADR-054](../adr/adr-054-per-tenant-razorpay-flow-b.md) |
-| Marketplace commerce proposal | [ADR-055](../adr/adr-055-marketplace-commerce-and-revenue-model.md) |
-| Course/Product contract proposal | [ADR-056](../adr/adr-056-course-product-integration-contract.md) |
-| Vendure-native Live Classrooms | [ADR-058](../adr/adr-058-vendure-native-live-classrooms.md) and [Live Classrooms specification](../implementation/saa9vi-live-classrooms-specification.md) |
-| Learner admission and commerce | [Learner Commerce Domain Contract](../architecture/learner-commerce-domain-contract.md) |
-| Capability sequencing | [Product & Engineering Roadmap](../implementation/roadmap.md) |
-| Engineering acceptance work | [Integration Gaps](../implementation/integration-gaps-worklist.md) and [Marketplace Commerce & Revenue Worklist](../implementation/marketplace-commerce-revenue-worklist.md) |
-| Release evidence | [Production Readiness](../implementation/production-readiness.md) |
+| Actor journeys | [Platform Story](platform-story.md) |
+| Capability taxonomy | This document |
+| Clean architecture and decision governance | [ADR-059](../adr/adr-059-clean-baseline-and-decision-governance.md) |
+| Vendure-native BBB ownership / currently accepted subscription basis | [ADR-058](../adr/adr-058-vendure-native-live-classrooms.md); attendee metering requires explicit supersession |
+| Vendure core versus custom responsibilities | [Clean Rebuild Blueprint](../architecture/clean-rebuild-blueprint.md) |
+| V1 candidate stories | [V1 Story Baseline](v1-story-baseline.md) |
 
-## 7. Change control
+## 6. Change control
 
-- Add or change a capability only when it represents a distinct user outcome or platform responsibility.
-- Do not add implementation-specific task IDs here; use the implementation worklists.
-- When an accepted ADR changes a product boundary, update this map and the Platform Story in the same documentation change.
-- Proposed contracts must remain visibly proposed until their review/acceptance gate is complete.
+- Do not interpret this capability map as permission to implement attendee-meter billing while ADR-058 D5 remains accepted.
+- A change to the billing basis requires a new ADR explicitly superseding ADR-058's fixed-fee decisions.
+- Update the Platform Story, ADR index and V1 stories in the same documentation change.
+- Keep all unapproved commercial parameters explicit and unimplemented.
