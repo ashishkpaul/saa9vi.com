@@ -37,7 +37,7 @@ The owner can:
 
 The central marketplace route can represent a seller without requiring a custom domain. A custom domain and its hosting are optional services, not prerequisites for marketplace participation. Saa9vi does not provision generated seller storefront subdomains such as `{tenantSlug}.saa9vi.com`; `tenantSlug` is an internal marketplace identity, with a central seller route such as `/sellers/{tenantSlug}`.
 
-The owner must retain access to Vendure's subscription and billing area to renew or resolve payment even when the tenant's PILOS service entitlement is expired or suspended. Blocking live-service operations must not block platform subscription renewal.
+The tenant owner must retain access to Vendure's subscription and billing area to renew or resolve payment even when paid classroom access is expired, suspended or otherwise restricted. Blocking new paid classroom operations must not block platform subscription renewal.
 
 ### 2.2 Tenant administrator — run academy operations
 
@@ -59,14 +59,13 @@ These dimensions are independent. A course is not automatically recurring becaus
 
 An instructor prepares course content, contributes learning materials, manages the teaching schedule, conducts classes and follows learner participation. The academy retains control over publication, learner admission and staff permissions.
 
-An instructor who is also an authorised live-service moderator uses the approved identity and access path to operate the academy's live rooms and meetings. In the target integration:
+An instructor who is also an authorised live-service moderator uses the existing Vendure identity and organization-membership paths to operate the academy's live rooms and meetings.
 
-- Keycloak authenticates the person through OIDC.
-- Vendure owns the tenant and the commercial subscription.
-- PILOS owns its local moderator membership and operational roles, as well as rooms, meetings, attendance, recordings and meeting lifecycle.
-- PILOS permits protected tenant operations only when both the tenant entitlement is valid and the person has the required PILOS membership and role.
+- Vendure Channel remains the tenant identity and SubscriptionPlugin owns the Saa9vi subscription.
+- BigBlueButtonPlugin owns rooms, scheduled sessions, meetings, organization membership, attendance, recording metadata, provisioning, webhooks and reconciliation.
+- BigBlueButton servers provide conferencing/media through the existing signed API adapter.
 
-A Keycloak login or role claim alone does not confer access to a tenant's live operations. During the migration, existing Vendure BBB operations remain in place until the PILOS replacement has passed its acceptance gates. The target ownership described here must not be read as confirmation that the migration is already complete.
+A Vendure login alone does not confer access to every tenant's live operations. The caller must satisfy the relevant tenant-owner or Customer-based organization-membership authorization checks. PILOS is a design reference, not a production dependency. Keycloak is not required for this architecture; future external SSO requires a separate ADR. The target Vendure-native ownership must not be read as confirmation that all future subscription gates and room policies are already implemented.
 
 ### 2.4 Learner — enquire, gain admission and learn
 
@@ -124,7 +123,7 @@ Campaigns have an approved placement, period and budget. Sponsored content is la
 
 The Saa9vi platform operator manages the shared marketplace, tenant onboarding controls, platform subscriptions, service availability, advertising controls, payment integration boundaries, support, security, reconciliation and release operations.
 
-The operator may manage Saa9vi's platform services and enforce platform policy, but does not become the owner of tenant-client funds, the tenant's academic admission decisions or PILOS's operational moderator roles.
+The operator may manage Saa9vi's platform services and enforce platform policy, but does not become the owner of tenant-client funds, the tenant's academic admission decisions or tenant-owned moderator membership decisions.
 
 ## 3. Commercial model
 
@@ -132,15 +131,15 @@ The commercial model separates tenant-to-Saa9vi revenue from tenant-to-customer 
 
 | Revenue stream | Payer | Payee | Commercial basis |
 |---|---|---|---|
-| Tenant platform subscription | Tenant owner/admin | Saa9vi | Fixed monthly subscription for the selected platform plan; includes the tenant-level entitlement for the shared PILOS service |
+| Tenant platform subscription | Tenant owner/admin | Saa9vi | Fixed monthly subscription for the selected platform plan; includes the tenant-level entitlement for Vendure-native live-classroom services |
 | Marketplace advertising | Tenant/approved advertiser | Saa9vi | Approved campaign or placement; CPC/CPM only after billable-event rules are accepted and implemented |
 | Optional tenant-domain storefront hosting | Tenant owner/admin | Saa9vi | Separate optional hosting service |
 | Optional platform services | Tenant owner/admin | Saa9vi | Separately agreed service fees |
 | Tenant-client course, service and product sales | Learner/customer | Tenant | Tenant's own pricing and payment account; Saa9vi commission is 0% |
 
-**PILOS subscription boundary:** the current commercial decision is a fixed monthly tenant subscription. Meeting count, meeting duration, participant count, attendee minutes and moderator count do not calculate the monthly subscription amount. Plan differences may control included capabilities or operational limits, but do not create attendee-hour or per-meeting charges.
+**Live-classroom subscription boundary (ADR-058):** the tenant pays a fixed monthly Saa9vi subscription. Meeting count, meeting duration, participant count, attendee minutes and moderator count do not calculate the monthly subscription amount. Plan differences may control included capabilities or operational limits, but do not create attendee-hour or per-meeting charges.
 
-Existing BBB capacity grants, usage ledgers and metered-usage records are historical/operational facts to be retained according to the migration and retention decisions. They are not inputs to new fixed monthly PILOS subscription invoices. This replaces the old usage-based BBB model as the current subscription basis; it does not authorise destructive removal of historical records.
+Existing BBB capacity grants, usage ledgers and metered-usage records are historical/operational facts to be retained and remain immutable. They are not inputs to new fixed monthly tenant subscription invoices. A controlled cutover is required before legacy grant/metered billing paths are disabled; this document does not claim that cutover is implemented.
 
 ### 3.1 Payment flows
 
@@ -156,15 +155,15 @@ A tenant may also accept collections outside the integrated online gateway where
 |---|---|---|
 | Tenant identity and scope | Vendure Channel | Each academy has its own workspace and business-data boundary |
 | Tenant subscription and Saa9vi billing | Vendure Subscription domain | One authoritative platform subscription and renewal journey per tenant |
-| Authentication | Keycloak for the shared OIDC path | A person authenticates; authentication alone does not grant tenant operational rights |
+| Authentication | Vendure's existing identity path at launch | A person authenticates; authentication alone does not grant tenant operational rights |
 | Academy admission and course enrollment | Vendure learning/admission domains | The academy makes explicit academic decisions |
-| PILOS moderator membership and operational roles | PILOS | Only authorised moderators may operate the tenant's live service |
-| Live rooms, meetings, attendance, recordings and meeting lifecycle | PILOS target architecture | One shared meeting operations service; BBB provides conferencing/media |
+| Trainer/moderator membership | Existing Customer-based BBB organization membership models | Only authorized organization members may operate rooms and start classes |
+| Live rooms, meetings, attendance, recording metadata and meeting lifecycle | Vendure BigBlueButtonPlugin | One Channel-scoped classroom operations domain; external BBB servers provide conferencing/media |
 | Tenant customer collection | Tenant's own payment account | The tenant receives its customers' payments |
 | Marketplace discovery and attribution | Saa9vi marketplace | Customers discover offerings; attribution does not change seller or payee |
 | Storefront presentation | Next.js storefront | Presents platform and tenant experiences; it is not the business or payment authority |
 
-The PILOS transition is staged. Until the replacement is operationally accepted, the existing Vendure BBB functionality must not be removed. The [roadmap](../implementation/roadmap.md) and [PILOS migration audit](../implementation/pr1-bbb-retirement-pilos-integration-audit.md) are the sources for migration status and gates.
+ADR-058 selects the existing Vendure BBB implementation as the production classroom runtime; it is not scheduled for retirement. The [roadmap](../implementation/roadmap.md) and [Live Classrooms specification](../implementation/saa9vi-live-classrooms-specification.md) define the hardening and acceptance sequence. The prior [PILOS/BBB migration audit](../implementation/pr1-bbb-retirement-pilos-integration-audit.md) is retained as historical evidence and marked superseded.
 
 ## 5. Binding product guardrails
 
@@ -176,7 +175,7 @@ The PILOS transition is staged. Until the replacement is operationally accepted,
 6. **Admission is not payment.** Enquiry, payment or active academy membership alone does not create course enrollment. The academy controls admission.
 7. **Separate commercial lifecycles.** Tenant-to-Saa9vi `OrganizationSubscription` is not a learner-to-tenant subscription.
 8. **Bounded digital access.** Verified collection or a permitted trial may create only the access period allowed by the relevant policy.
-9. **Live service is not the subscription meter.** Meeting activity does not determine the fixed monthly PILOS subscription price.
+9. **Live service is not the subscription meter.** Meeting activity does not determine the fixed monthly Saa9vi tenant subscription price.
 10. **Optional storefront hosting.** A custom domain is not required for marketplace discovery or listing.
 11. **Physical and digital fulfilment differ.** Academic access rules do not govern physical delivery and returns.
 12. **Trusted server-side decisions.** Browser-supplied tenant, payee, credential, price or entitlement claims are not authoritative.
@@ -189,6 +188,6 @@ This document describes the intended product outcomes and boundaries. It is not 
 - The [Product & Engineering Roadmap](../implementation/roadmap.md) describes strategic programme sequencing.
 - The [Integration Gaps Worklist](../implementation/integration-gaps-worklist.md) and [Marketplace Commerce & Revenue Worklist](../implementation/marketplace-commerce-revenue-worklist.md) hold detailed engineering work and acceptance criteria.
 - [Production Readiness](../implementation/production-readiness.md) is the release-evidence source of truth.
-- Product/architecture decisions remain governed by their ADRs, including [ADR-051](../adr/adr-051-seller-payment-model.md), [ADR-053](../adr/adr-053-learning-plugin-course-domain.md), [ADR-054](../adr/adr-054-per-tenant-razorpay-flow-b.md), [ADR-055](../adr/adr-055-marketplace-commerce-and-revenue-model.md), [ADR-056](../adr/adr-056-course-product-integration-contract.md) and [ADR-057](../adr/adr-057-pilos-keycloak-monthly-subscription-gating.md).
+- Product/architecture decisions remain governed by their ADRs, including [ADR-051](../adr/adr-051-seller-payment-model.md), [ADR-053](../adr/adr-053-learning-plugin-course-domain.md), [ADR-054](../adr/adr-054-per-tenant-razorpay-flow-b.md), [ADR-055](../adr/adr-055-marketplace-commerce-and-revenue-model.md), [ADR-056](../adr/adr-056-course-product-integration-contract.md) and [ADR-058](../adr/adr-058-vendure-native-live-classrooms.md). ADR-057 remains as a superseded historical record.
 
 When this story conflicts with an accepted ADR or invariant, the accepted ADR/invariant governs. Proposed ADRs and learner-commerce contracts remain proposals until their stated review gates are closed.
