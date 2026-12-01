@@ -1,6 +1,6 @@
 # Saa9vi Platform Capability Map
 
-**Updated:** 30 November 2026  
+**Updated:** 1 December 2026  
 **Status:** Product capability taxonomy  
 **Companion:** [Saa9vi Platform Story](platform-story.md)
 
@@ -28,7 +28,7 @@ The capability identifiers are product-level references. They are not Vendure pl
 | CAP-04 | Catalogue and course management | Tenant administrator, instructor | Create and publish academy offerings, learning courses, content, services and eligible physical products. |
 | CAP-05 | Learner enquiry, admission and enrollment | Learner, tenant administrator, instructor | Capture interest, contact learners, agree joining details and make explicit trainer/admin-controlled academic admission decisions. |
 | CAP-06 | Teaching schedule and live delivery | Instructor/moderator, learner | Schedule teaching, conduct live sessions, manage participation and retain the operational meeting history. |
-| CAP-07 | Tenant platform subscription | Tenant owner, Saa9vi operator | Subscribe to Saa9vi's fixed monthly platform service, manage plan and renewal, and determine the tenant-level PILOS entitlement. |
+| CAP-07 | Tenant platform subscription | Tenant owner, Saa9vi operator | Subscribe to Saa9vi's fixed monthly platform service, manage plan and renewal, and determine the tenant's classroom service entitlement. |
 | CAP-08 | Tenant-client payment collection | Tenant administrator, learner/customer | Configure the tenant's payment account and collect tenant-client payments with tenant-owned credentials and auditable payment evidence. |
 | CAP-09 | Marketplace discovery | Learner, marketplace customer | Discover academies, instructors, courses, sessions and products across tenants from shared search and discovery surfaces. |
 | CAP-10 | Marketplace tenant-channel checkout | Marketplace customer, tenant | Complete a marketplace purchase while the tenant remains seller and payee and each initial order belongs to one tenant Channel. |
@@ -50,14 +50,14 @@ The capability identifiers are product-level references. They are not Vendure pl
 - Academy settings, catalogue and staff are scoped to the tenant Channel.
 - Tenant administrators manage academy business operations; the Saa9vi operator retains platform-level controls.
 - The academy controls instructor assignment, publication and learner admission policy.
-- A user-to-Channel identity mapping does not automatically create operational membership in PILOS.
+- A user-to-Channel identity relationship does not automatically create membership in a tenant's BBB organization.
 
 ### CAP-03 — Identity and access
-- Keycloak is the OIDC identity provider for the shared PILOS/Vendure Admin identity direction; the validated issuer and subject (`iss + sub`) identify the external identity. Email alone is not an account-linking key.
+- Vendure's existing identity and Channel authorization model is used for Live Classrooms at launch. Keycloak is not a production dependency under ADR-058; future external SSO requires a separate ADR.
 - Vendure owns tenant identity and the Saa9vi subscription lifecycle.
-- PILOS owns local moderator membership and operational roles.
-- PILOS protected operations require both active tenant entitlement and the required local membership/role. Authentication or token role claims alone are insufficient.
-- The tenant owner must retain the Vendure renewal path when PILOS access is suspended or expired.
+- BigBlueButtonPlugin uses the existing Customer-based organization membership and internal-staff membership boundaries for trainer/moderator authorization; no third membership model is introduced.
+- Protected room and meeting operations require the appropriate tenant ownership or organization membership/role checks as well as the effective subscription/room entitlement. Authentication alone is insufficient.
+- The tenant owner must retain the Vendure renewal path when paid classroom access is suspended or expired.
 
 ### CAP-04 — Catalogue and course management
 - Product type, billing model and fulfilment model are independent dimensions.
@@ -74,16 +74,16 @@ The capability identifiers are product-level references. They are not Vendure pl
 
 ### CAP-06 — Teaching schedule and live delivery
 - The product supports scheduled teaching and live class participation.
-- Target operational ownership for rooms, meetings, attendance, recordings and meeting lifecycle is PILOS; BigBlueButton supplies the conferencing/media service.
-- The Vendure-to-PILOS transition is staged. Existing BBB code and data must not be retired before the integration and PILOS-side enforcement are accepted.
-- Learner join/access policy remains distinct from moderator operational membership and must follow the applicable enrollment and entitlement contract.
+- BigBlueButtonPlugin remains the operational system of record for rooms, scheduled sessions, meetings, membership, attendance, recording metadata, provisioning and reconciliation; external BigBlueButton servers provide conferencing/media.
+- PILOS is a reference for operator experience and room-policy ideas, not a production runtime. Existing Vendure BBB code and data are retained and hardened rather than retired.
+- Learner join/access policy remains distinct from trainer/moderator operational membership and must follow the applicable enrollment, resource-entitlement and tenant subscription contracts.
 
 ### CAP-07 — Tenant platform subscription
 - The tenant-to-Saa9vi subscription is owned by Vendure and is separate from learner-to-tenant commercial arrangements.
-- The current PILOS service basis is a fixed monthly subscription. Meeting count, duration, participant count and attendee-hours do not calculate its price (ADR-057).
-- Plan differences may control included capabilities or operational limits; they do not create per-meeting or attendee-hour billing.
-- Historical BBB grant and usage records are retained according to the migration plan and are not inputs to new monthly PILOS invoices.
-- Expiry/suspension blocks protected PILOS operations but must not block the tenant owner's Vendure renewal path.
+- The tenant service basis is a fixed monthly subscription. Meeting count, duration, participant count and attendee-hours do not calculate its price (ADR-058).
+- Plan differences may control included capabilities, paid-room allowances or operational limits; they do not create per-meeting or attendee-hour billing.
+- Historical BBB grants and usage records remain immutable audit/history facts; they are not inputs to new monthly tenant subscription invoices. The existing metered/grant code paths require a controlled cutover.
+- Expiry/suspension blocks new paid classroom activity according to the approved service-access policy but must not block the tenant owner's Vendure renewal path.
 
 ### CAP-08 — Tenant-client payment collection
 - Flow A pays Saa9vi using platform credentials; Flow B pays the tenant using that tenant's configured account.
@@ -155,8 +155,8 @@ This table describes capability relationships. It is not a mandated sprint seque
 4. The initial marketplace order contains products from one tenant only.
 5. Academic admission is not inferred from payment, enquiry or academy membership alone.
 6. Tenant SaaS subscription is not the learner's subscription to a course or service.
-7. The fixed monthly PILOS subscription is not calculated from meeting usage.
-8. Keycloak authenticates; Vendure owns the subscription; PILOS enforces its tenant entitlement plus local operational membership/role.
+7. The fixed monthly tenant subscription is not calculated from meeting usage.
+8. SubscriptionPlugin owns the commercial subscription; BigBlueButtonPlugin enforces the effective classroom service entitlement with tenant/organization authorization.
 9. A custom domain is optional and is not required for marketplace listings.
 10. Digital access and physical fulfilment remain separate.
 11. Application business-data mutations use approved Vendure GraphQL/API paths; schema changes use Vendure CLI migrations.
@@ -173,7 +173,7 @@ This table describes capability relationships. It is not a mandated sprint seque
 | Per-tenant Razorpay Flow B | [ADR-054](../adr/adr-054-per-tenant-razorpay-flow-b.md) |
 | Marketplace commerce proposal | [ADR-055](../adr/adr-055-marketplace-commerce-and-revenue-model.md) |
 | Course/Product contract proposal | [ADR-056](../adr/adr-056-course-product-integration-contract.md) |
-| PILOS and Keycloak boundary | [ADR-057](../adr/adr-057-pilos-keycloak-monthly-subscription-gating.md) |
+| Vendure-native Live Classrooms | [ADR-058](../adr/adr-058-vendure-native-live-classrooms.md) and [Live Classrooms specification](../implementation/saa9vi-live-classrooms-specification.md) |
 | Learner admission and commerce | [Learner Commerce Domain Contract](../architecture/learner-commerce-domain-contract.md) |
 | Capability sequencing | [Product & Engineering Roadmap](../implementation/roadmap.md) |
 | Engineering acceptance work | [Integration Gaps](../implementation/integration-gaps-worklist.md) and [Marketplace Commerce & Revenue Worklist](../implementation/marketplace-commerce-revenue-worklist.md) |
