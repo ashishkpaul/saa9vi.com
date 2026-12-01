@@ -150,9 +150,9 @@ Canonical detail: [MCR Phase 4](implementation/marketplace-commerce-revenue-work
 
 Package custom-domain hosting, branding, support, capacity/limits and other optional Saa9vi services independently. Marketplace listing and sales must not require paid custom-domain hosting.
 
-**Billing correction:** ADR-057 supersedes the previous grant-minute/attendee-hour model as the current PILOS subscription billing basis. Do not implement the old MCR-5.2 usage-based BBB subscription packaging as written. Historical usage records remain retained; plan limits/capabilities may be defined separately from meeting-based invoice calculations. The detailed MCR worklist requires a later consistency update.
+**Billing correction:** ADR-058 retains the fixed monthly tenant subscription basis. Do not implement grant-minute, attendee-hour or per-meeting tenant subscription billing. Historical grants and usage records remain immutable; plan limits/capabilities are separate from meeting-based invoice calculations. The controlled cutover for existing tenants is part of the Live Classrooms implementation work.
 
-Canonical detail: [MCR Phase 5](implementation/marketplace-commerce-revenue-worklist.md#phase-5--saa9vi-platform-monetization), [ADR-043](architecture/adr-043-tenant-storefront-theming-is-tenant-data.md), and [ADR-057](adr/adr-057-pilos-keycloak-monthly-subscription-gating.md).
+Canonical detail: [ADR-058](adr/adr-058-vendure-native-live-classrooms.md), [Live Classrooms specification](implementation/saa9vi-live-classrooms-specification.md), and [MCR Phase 5](implementation/marketplace-commerce-revenue-worklist.md#phase-5--saa9vi-platform-monetization).
 
 ## 4. Cross-workstream dependency map
 
